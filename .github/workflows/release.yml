@@ -24,7 +24,10 @@ permissions:
 jobs:
   release:
     name: release
-    runs-on: macos-14
+    # Apple Silicon, as macos-14 was: GitHub retired macos-14 (its configuration
+    # "is not supported", and a job asking for it is cancelled at once). Both
+    # targets are cross-built by rustup, so the runner's own arch sets nothing.
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
         with:
