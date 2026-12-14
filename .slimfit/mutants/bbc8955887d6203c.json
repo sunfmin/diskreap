@@ -1,0 +1,16 @@
+{
+  "tree": "13cd87cf24fc8c3c123805489dfff8396cdd74ee+ac3e0a1df9af6fab",
+  "picker": "codex:01a274c6-3d5c-7810-8388-65b8d4c05a1f:default",
+  "author": "claude-code:2aa93c10-b465-52c6-b8bb-783f82d67302:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/rules/src/lib.rs:202:9: replace Root::what -> &'static str with \"\"",
+        "why": "The new tests exercise shared-temp matching and ownership, so they could pass with the help text for the one-level and ownership restrictions missing.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "added_lines": 61
+}
