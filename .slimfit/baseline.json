@@ -135,6 +135,14 @@
       "commits_90d": 5,
       "commits_total": 5,
       "reason": "the pure crate behind every effect: a Rule read and written, its glob compiled and matched, the floor and where a walk goes, each behind a function the effect crate calls with plain values and Flux checks; its five commits in 90 days each added a feature (a /tmp/ root, marker lists, hidden directories, help quoted from Root and AgeUnit, a Flux bump), none spread across it"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/lib.rs",
+      "prod_lines": 316,
+      "commits_90d": 10,
+      "commits_total": 10,
+      "reason": "the effect crate's front: parses the command line through the manual, runs each command in a function of its own and prints its one JSON object; the rule commands read and write the gist through gh.rs, the runs go to run.rs. Its nine commits in 90 days each added a command or a check of one, which lands here by design"
     }
   ],
   "kept_spans": [
