@@ -15,7 +15,7 @@ check = ["test clean_deletes_as_it_finds_and_names_each_in_turn, plan_names_the_
 [[promise]]
 name = "match-goes-only-when-safe"
 says = "A Match goes only when nothing in it was changed or used"
-source = "README.md:20"
+source = "README.md:21"
 check = ["test goes_only_when_old_enough, a_file_read_lately_holds_it_though_nothing_changed, an_open_file_or_a_process_working_in_it_holds_it_and_a_similar_name_does_not, unless_running_holds_while_the_program_runs, unless_installed_holds_while_the_app_is_there, the_floor"]
 
 [[promise]]
