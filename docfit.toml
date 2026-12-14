@@ -1,0 +1,7 @@
+# This repo's documents, each under its kind (`docfit check --help`).
+[documents]
+"GLOSSARY.md" = "glossary"
+"README.md" = "readme"
+"docs/adr/*.md" = "adr"
+"docs/agents/*.md" = "agent"
+"skills/diskreap/*.md" = "skill"

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The first full clean that way deleted the `node_modules` of programs installed under hidden directories: each passed every check, and a person or an agent reading the list would have seen `~/.pi/agent/install/releases/1.2.0/node_modules` for what it was.",
+  "source": "docs/adr/0004-clean-deletes-only-reviewed-paths.md:3",
+  "why": "describes the tool, its history or its reasons: no behaviour a check could break"
+}

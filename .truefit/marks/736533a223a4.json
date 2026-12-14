@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "The effect crate reads the world into Facts and deletes only on that Verdict.",
+  "source": "docs/adr/0002-macos-only-and-pure-crates-checked-by-flux.md:15"
+}

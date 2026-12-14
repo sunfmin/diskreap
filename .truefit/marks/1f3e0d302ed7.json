@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "An agent in a hurry skips advice; the step that catches what Rules get wrong must be the only way to delete.",
+  "source": "docs/adr/0004-clean-deletes-only-reviewed-paths.md:7"
+}

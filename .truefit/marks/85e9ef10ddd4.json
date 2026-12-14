@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Every one of them was inside a hidden directory, where tools keep what they installed; a person's projects are not.",
+  "source": "docs/adr/0003-any-depth-skips-hidden-directories.md:3",
+  "why": "describes the tool, its history or its reasons: no behaviour a check could break"
+}

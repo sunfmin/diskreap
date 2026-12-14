@@ -1,0 +1,17 @@
+{
+  "README.md": {
+    "bytes": 5652,
+    "paragraph": 648,
+    "pointers": [
+      "factorium.toml"
+    ]
+  },
+  "docs/adr/0003-any-depth-skips-hidden-directories.md": {
+    "pointers": [
+      "package.json"
+    ]
+  },
+  "docs/adr/0005-help-assembled-where-each-fact-lives.md": {
+    "paragraph": 690
+  }
+}

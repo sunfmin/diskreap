@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Markers may also be a list of which one must be there, so a Rule can ask for what only a project has — a lockfile beside `node_modules` — rather than what every installed package has.",
+  "source": "docs/adr/0003-any-depth-skips-hidden-directories.md:5"
+}

@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Accepted cost: two commands where there was one, and nothing goes while the walk is still running; `clean` reads only the paths it is given, so the second step is quick.",
+  "source": "docs/adr/0004-clean-deletes-only-reviewed-paths.md:7"
+}

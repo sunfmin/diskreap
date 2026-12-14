@@ -1,0 +1,55 @@
+# What truefit holds here (`truefit --help`): each promise a decision makes,
+# tied to the test that keeps it. Decisions live in the README and the ADRs,
+# docs/adr/<number>-<title>.md.
+[promises]
+sources = ["README.md", "docs/adr/*.md"]
+# The suite's tests, one per line, as the gate's toolchain lists them.
+tests = "list=$(cargo nextest list --workspace --message-format oneline) && printf '%s\\n' \"$list\" | sed 's/ /::/'"
+
+[[promise]]
+name = "one-json-object"
+says = "Each command prints one JSON object"
+source = "README.md:6"
+check = ["test clean_deletes_as_it_finds_and_names_each_in_turn, every_byte_count_is_a_number"]
+
+[[promise]]
+name = "match-goes-only-when-safe"
+says = "A Match goes only when nothing in it was changed or used"
+source = "README.md:20"
+check = ["test goes_only_when_old_enough, a_file_read_lately_holds_it_though_nothing_changed, an_open_file_holds_it, a_process_working_in_it_holds_it_and_a_similar_name_does_not, unless_running_holds_while_the_program_runs, unless_installed_holds_while_the_app_is_there, the_floor"]
+
+[[promise]]
+name = "fixed-floor"
+says = "a fixed floor in the code applies to every Rule"
+source = "docs/adr/0001-safety-from-confirmed-rules-and-a-fixed-floor.md:3"
+check = ["test the_floor, floor_keeps_shallow_paths, a_path_through_a_symlink_or_dots_is_refused, git_tracked_output_stays_and_ignored_output_goes, globs_that_reach_the_floor_are_refused, a_glob_does_not_reach_through_a_symlinked_directory"]
+
+[[promise]]
+name = "deletes-only-on-verdict"
+says = "The effect crate reads the world into Facts and deletes only on that Verdict"
+source = "docs/adr/0002-macos-only-and-pure-crates-checked-by-flux.md:15"
+check = ["test a_path_is_held_as_a_walk_would_hold_it, a_path_no_rule_matches_is_kept_and_says_why"]
+
+[[promise]]
+name = "any-depth-skips-hidden"
+says = "So a `**` does not go into a directory whose name starts with `.`"
+source = "docs/adr/0003-any-depth-skips-hidden-directories.md:5"
+check = ["test any_depth_does_not_go_into_hidden_directories, what_tools_installed_in_hidden_directories_is_not_a_match"]
+
+[[promise]]
+name = "marker-list"
+says = "Markers may also be a list of which one must be there"
+source = "docs/adr/0003-any-depth-skips-hidden-directories.md:5"
+check = ["test a_marker_is_one_file_or_a_list_of_which_one_must_be_there"]
+
+[[promise]]
+name = "review-is-the-only-way-to-delete"
+says = "the step that catches what Rules get wrong must be the only way to delete"
+source = "docs/adr/0004-clean-deletes-only-reviewed-paths.md:7"
+check = ["test clean_with_no_paths_deletes_nothing_and_says_how"]
+
+[[promise]]
+name = "clean-reads-only-given-paths"
+says = "`clean` reads only the paths it is given"
+source = "docs/adr/0004-clean-deletes-only-reviewed-paths.md:7"
+check = ["test clean_with_a_path_deletes_that_match_alone, clean_reads_the_reviewed_paths_from_stdin"]

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Each pure crate is listed in `verify.sh`'s `PURE`: a new one is added there, or Flux never checks it.",
+  "source": "README.md:62",
+  "why": "Flux keeps it: ./gate.sh runs verify.sh over verify.sh's PURE and flux-summary.sh fails on any trusted or ignored function, a check truefit's ladder has no rung for"
+}

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "What decides whether a path is deleted lives in two pure crates, `rules` (the Rule list, globs and the floor) and `judge` (the Holds and the Verdict), which do no I/O and are checked by Flux with `0 trusted; 0 ignored`. Flux proves that a Verdict to delete comes only from a list of Holds that is empty, that a Minimum age is never zero nor past ten years, and that the wait left is never zero; `#[should_fail]` functions in each crate show each of these refuses the misuse.",
+  "source": "docs/adr/0002-macos-only-and-pure-crates-checked-by-flux.md:9",
+  "why": "Flux keeps it: ./gate.sh runs verify.sh over verify.sh's PURE and flux-summary.sh fails on any trusted or ignored function, a check truefit's ladder has no rung for"
+}

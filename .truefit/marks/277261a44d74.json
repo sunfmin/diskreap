@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "So a `**` does not go into a directory whose name starts with `.`, unless the glob starts inside it (`~/.cache/**/x` goes into `~/.cache`). A hidden directory can still be a Match itself (`~/**/.venv`, `~/**/.next`): only what is inside it is not looked at.",
+  "source": "docs/adr/0003-any-depth-skips-hidden-directories.md:5"
+}

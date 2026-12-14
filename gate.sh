@@ -38,5 +38,14 @@ awk '!/^\{/' "$flux_log" >&2
 
 cargo clippy --workspace --all-targets --quiet -- -D warnings
 
-# nextest holds each test to the limit .config/nextest.toml gives.
-cargo nextest run --workspace --cargo-quiet --status-level fail --final-status-level fail --show-progress none
+# The tests, run by slimfit in place of nextest: it holds the change to its
+# baseline (`slimfit help factorium`). nextest holds each test to the limit
+# .config/nextest.toml gives.
+slimfit check
+
+# The documents, each under its kind and within its budget.
+docfit check
+
+# Every tie truefit judges without the real system (`truefit check --help`):
+# each promise the README and the ADRs make, checked by its test.
+truefit check
