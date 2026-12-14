@@ -1,5 +1,6 @@
-//! Help is the manual: `--help` answers all of it, `<command> --help` its
-//! part, `help <topic>` a topic, and it names only commands there are.
+//! Help is the manual: `--help` answers its index, `help all` all of it,
+//! `<command> --help` its part, `help <topic>` a topic, and it names only
+//! commands there are.
 
 use crate::common::Env;
 
@@ -38,21 +39,38 @@ fn the_manual_is_whole() {
 }
 
 #[test]
-fn help_answers_the_whole_manual() {
+fn help_answers_the_index_and_help_all_the_whole_manual() {
     let env = Env::new();
     let out = env.run(&["--help"]);
     assert_eq!(out.code, 0);
-    assert_eq!(out.stdout, diskreap::manual().manual().unwrap());
+    assert_eq!(out.stdout, diskreap::manual().index().unwrap());
     assert!(out.stdout.starts_with("# `diskreap`\n"), "{}", out.stdout);
-    let all = env.run(&["help"]);
+    let help = env.run(&["help"]);
+    assert_eq!(help.code, 0);
+    assert_eq!(help.stdout, out.stdout);
+    let all = env.run(&["help", "all"]);
     assert_eq!(all.code, 0);
-    assert_eq!(all.stdout, out.stdout);
+    assert_eq!(all.stdout, diskreap::manual().manual().unwrap());
+    assert!(all.stdout.starts_with("# `diskreap`\n"), "{}", all.stdout);
+}
+
+/// The text with every heading's level dropped: a command's own help heads
+/// its sections from `##`, the whole manual one level under where it places
+/// the command.
+fn levelled(text: &str) -> String {
+    text.lines()
+        .map(|line| match line.trim_start_matches('#') {
+            rest if rest.len() < line.len() && rest.starts_with(' ') => rest,
+            _ => line,
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 #[test]
 fn each_command_answers_its_own_section() {
     let env = Env::new();
-    let manual = env.run(&["--help"]).stdout;
+    let manual = env.run(&["help", "all"]).stdout;
     for command in commands() {
         for flag in ["--help", "-h"] {
             let mut args: Vec<&str> = command.split(' ').collect();
@@ -61,8 +79,11 @@ fn each_command_answers_its_own_section() {
             assert_eq!(out.code, 0, "{command} {flag}");
             let heading = format!("# `diskreap {command}`\n");
             assert!(out.stdout.starts_with(&heading), "{command} {flag}: {}", out.stdout);
-            let text = &out.stdout[heading.len()..];
-            assert!(manual.contains(text), "{command}: its section is not the manual's");
+            let text = levelled(&out.stdout[heading.len()..]);
+            assert!(
+                levelled(&manual).contains(&text),
+                "{command}: its section is not the manual's"
+            );
         }
     }
     for command in answering() {
@@ -74,16 +95,19 @@ fn each_command_answers_its_own_section() {
 #[test]
 fn the_manual_names_only_commands_there_are() {
     let env = Env::new();
-    let manual = env.run(&["--help"]).stdout;
+    let manual = env.run(&["help", "all"]).stdout;
     let mut named: Vec<String> = manual
         .split("`diskreap ")
         .skip(1)
         .map(|rest| {
             let span = rest.split('`').next().unwrap();
-            span.split_whitespace()
+            let words: Vec<&str> = span
+                .split_whitespace()
                 .take_while(|w| w.chars().all(|c| c.is_ascii_lowercase()))
-                .collect::<Vec<_>>()
-                .join(" ")
+                .collect();
+            // `diskreap help <topic>` names a topic, not a command.
+            let command = if words.first() == Some(&"help") { &words[..1] } else { &words[..] };
+            command.join(" ")
         })
         .filter(|c| !c.is_empty())
         .collect();

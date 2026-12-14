@@ -3,12 +3,13 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# It runs on rustup's nightly, the one cargo-flux is built for,
-# whatever the shell that started it has on its PATH: a Homebrew `cargo` ahead
-# of rustup's breaks when Homebrew moves a library under it. The release
-# builds on stable, where Flux's attributes expand to nothing.
+# It runs on rustup's nightly, the one the installed flux-toolchain names
+# (./verify.sh --toolchain), whatever the shell that started it has on its
+# PATH: a Homebrew `cargo` ahead of rustup's breaks when Homebrew moves a
+# library under it. The release builds on stable, where Flux's attributes
+# expand to nothing.
 PATH="$HOME/.cargo/bin:$PATH"
-RUSTUP_TOOLCHAIN=nightly-2026-09-25
+RUSTUP_TOOLCHAIN=$(./verify.sh --toolchain)
 export PATH RUSTUP_TOOLCHAIN
 
 cargo fmt --all --check
