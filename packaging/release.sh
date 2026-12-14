@@ -18,6 +18,10 @@
 #                               v<version>, which the formula downloads from
 #   release.sh tap              dist/diskreap.rb to the tap, as Formula/diskreap.rb
 #   release.sh publish          release, then tap
+#   release.sh cut <vX.Y.Z>     what factorium's [cut] runs: Cargo.toml set to the
+#                               version and committed, its tag pushed, the
+#                               release workflow's run of it waited for (run
+#                               once more if it fails), the tap's formula checked
 #
 # A release by hand is `check`, `build`, `package`, `publish`, at the tag's
 # commit, from a shell where `gh` and `git` may write this repository and the
@@ -281,12 +285,71 @@ tap)
         git -C "$tap" push --quiet origin HEAD
     fi
     ;;
+cut)
+    # The version, as factorium's [cut] names it: Cargo.toml set to it and
+    # committed, its tag pushed, which the release workflow builds, releases
+    # and taps; then the tap's formula is checked to be that version.
+    # factorium tags the commit left checked out, the one tagged here.
+    tag=${2:?usage: release.sh cut <vX.Y.Z>}
+    version=${tag#v}
+    vet
+    if [ "$(version)" != "$version" ]; then
+        sed -i '' "s/^version = \".*\"$/version = \"$version\"/" Cargo.toml
+        cargo update --workspace --offline --quiet
+        # Dated as its parent, so a cut run again from the same base makes
+        # the same commit, and finds its tag on it.
+        date=$(git log -1 --format=%cI)
+        GIT_AUTHOR_DATE=$date GIT_COMMITTER_DATE=$date git commit --quiet -m "$NAME $version" Cargo.toml Cargo.lock
+    fi
+    "$0" check "$tag"
+    head=$(git rev-parse HEAD)
+    # An annotated tag's peeled line (^{}) comes after it: the last line is the commit.
+    there=$(git ls-remote origin "refs/tags/$tag" "refs/tags/$tag^{}" | tail -n1 | cut -f1)
+    if [ -z "$there" ]; then
+        git push --quiet origin "$head:refs/tags/$tag"
+    elif [ "$there" != "$head" ]; then
+        echo "release: origin's $tag is on $there, not HEAD ($head): take it away (git push origin :refs/tags/$tag) and cut again" >&2
+        exit 1
+    fi
+    # The workflow's run for the tag, run once more if it failed.
+    limit=${RELEASE_WAIT_LIMIT:-1200} start=$(date +%s) rerun='' run=''
+    while :; do
+        state=$(gh run list -R "$REPO" --workflow release.yml --branch "$tag" --event push --limit 1 \
+            --json databaseId,status,conclusion --jq '.[0] | "\(.databaseId) \(.status) \(.conclusion)"') || state=
+        run=${state%% *}
+        case "$state" in
+        *" completed success") break ;;
+        *" completed "*)
+            if [ -z "$rerun" ]; then
+                echo "release: run $run of $tag ended ${state##* }; running it again" >&2
+                gh run rerun "$run" -R "$REPO" --failed
+                rerun=yes
+            else
+                gh run view "$run" -R "$REPO" --log-failed >&2 || true
+                echo "release: run $run of $tag ended ${state##* } twice: gh run view $run -R $REPO" >&2
+                exit 1
+            fi
+            ;;
+        esac
+        if [ $(($(date +%s) - start)) -ge "$limit" ]; then
+            echo "release: the release workflow's run of $tag${run:+ ($run)} is not done after ${limit}s: gh run list -R $REPO --workflow release.yml" >&2
+            exit 1
+        fi
+        sleep "${RELEASE_POLL:-15}"
+    done
+    tapped=$(gh api "repos/$TAP/contents/Formula/$NAME.rb" --jq .content | base64 -d | sed -n 's/^  version "\(.*\)"$/\1/p')
+    if [ "$tapped" != "$version" ]; then
+        echo "release: the tap's Formula/$NAME.rb is version '$tapped', not $version, after run $run: packaging/release.sh build, package, then tap" >&2
+        exit 1
+    fi
+    echo "release: $NAME $version is released and in the tap"
+    ;;
 publish)
     "$0" release
     "$0" tap
     ;;
 *)
-    sed -n '2,27p' "$0" >&2
+    sed -n '2,31p' "$0" >&2
     exit 2
     ;;
 esac

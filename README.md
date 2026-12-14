@@ -68,7 +68,14 @@ shrink a gigabyte, and a release build reads neither.
 
 ## Cutting a release
 
-Set `version` in `Cargo.toml`, merge, then push the tag `v<version>`. The
+factorium cuts each version: its `[cut]` (`factorium.toml`) runs
+`packaging/release.sh cut v<version>`, which sets `version` in `Cargo.toml`,
+commits it, pushes the tag `v<version>`, waits for the release workflow's run
+of it and checks the tap's formula is that version. Before any of it, and in
+the workflow's `check`, the desc brew shows, `crates/cli/Cargo.toml`'s
+`description`, must pass `packaging/release.sh vet`; `dry-run` prints the
+formula without building. The formula says `# audience: agent` while
+`skills/diskreap/SKILL.md` is there. On the pushed tag the
 [release workflow](.github/workflows/release.yml) builds both macOS binaries
 on stable Rust, makes this repository's release `v<version>` of the two
 archives, `SHA256SUMS` and the formula generated from them, and pushes the
