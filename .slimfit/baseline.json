@@ -143,6 +143,14 @@
       "commits_90d": 10,
       "commits_total": 10,
       "reason": "the effect crate's front: parses the command line through the manual, runs each command in a function of its own and prints its one JSON object; the rule commands read and write the gist through gh.rs, the runs go to run.rs. Its nine commits in 90 days each added a command or a check of one, which lands here by design"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/run.rs",
+      "prod_lines": 275,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "Run is deep: new, rule and rules hide the shared walk on several threads, reading lsof, ps and the apps once, judging each Match by the pure judge and deleting it as found; its seven commits in 90 days were features of the run (--path, reviewed paths, events, a shared walk), each behind that same small interface"
     }
   ],
   "kept_spans": [
