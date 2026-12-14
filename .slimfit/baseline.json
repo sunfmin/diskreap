@@ -2,10 +2,10 @@
   "suites": {
     "rust": {
       "prod_lines": 2459,
-      "test_lines": 1536,
-      "tests": 72,
+      "test_lines": 1533,
+      "tests": 71,
       "failures": 0,
-      "test_seconds": 3.613,
+      "test_seconds": 3.265,
       "covered_lines": 1569,
       "uncovered_lines": 93
     }
@@ -77,6 +77,42 @@
       "test": "diskreap::cli::clean::a_repository_inside_holds_it",
       "hash": "def714aedcbd80bb",
       "reason": "a git repository inside a Match holds it, a hold of its own that the open-file test does not judge"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap-rules::tests::literal_and_star",
+      "hash": "3e72c958e57f30ae",
+      "reason": "a property over every short name: a literal matches only itself and * every name; globs_match_paths checks a few fixed paths"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap-rules::tests::floor_keeps_shallow_paths",
+      "hash": "8c159d9f57f0e525",
+      "reason": "a property over every path under home: the floor keeps it unless deep enough; the_floor checks a fixed list, and truefit's fixed-floor promise names this one"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap-rules::tests::any_depth_does_not_go_into_hidden_directories",
+      "hash": "b0e31337c991fede",
+      "reason": "hidden directories are skipped, a hidden Match is still found, a glob that starts inside one goes in; the walk test checks Library, Trash and .git only. truefit's any-depth-skips-hidden names it"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap-rules::tests::any_depth_skips_library_trash_and_git",
+      "hash": "7edc75b7bcb089bf",
+      "reason": "asserts skipped() itself: Library only directly in home, and a glob starting in Library goes in; the walk test asserts reached() of paths, not which directory is skipped"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap-rules::tests::every_fault_is_named_at_once",
+      "hash": "7e0d69903b7fe28c",
+      "reason": "the pure crate answers all five faults of one Rule; the CLI test checks the messages through the binary, not that each fault is counted once"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap-rules::tests::every_root_starts_a_glob_at_its_place",
+      "hash": "7a1688fa6b223d4f",
+      "reason": "each root's glob starts at its own place, and a glob with no root names every root; the floor test checks which globs are refused"
     }
   ],
   "kept_spans": [
@@ -93,7 +129,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 93,
-      "test_seconds": 3.812
+      "test_seconds": 3.265
     }
   }
 }

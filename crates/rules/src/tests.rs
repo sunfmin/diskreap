@@ -26,6 +26,14 @@ fn ages_read_and_write_back() {
         assert_eq!(age_text(age), text);
     }
     assert_eq!(age_text(parse_age("14d").unwrap()), "2w");
+    for unit in AgeUnit::ALL {
+        let text = format!("3{}", unit.letter());
+        let age = parse_age(&text).unwrap();
+        assert_eq!(age.secs(), 3 * unit.secs(), "{text}");
+        assert_eq!(age_text(age), text);
+        let fault = parse_age("1y").unwrap_err();
+        assert!(fault.contains(unit.letter()) && fault.contains(unit.name()), "{fault}");
+    }
     for bad in ["", "d", "1", "1y", "-1d", "0d", "1.5d", "999999w", "99999999999999999999d"] {
         assert!(parse_age(bad).is_err(), "{bad}");
     }
@@ -244,18 +252,6 @@ fn every_root_starts_a_glob_at_its_place() {
     }
     assert!(compile("$TMPDIRX/a/b/x*", &p).is_err());
     assert!(compile("~x/a/b/x*", &p).is_err());
-}
-
-#[test]
-fn every_age_unit_reads_and_writes_back() {
-    for unit in AgeUnit::ALL {
-        let text = format!("3{}", unit.letter());
-        let age = parse_age(&text).unwrap();
-        assert_eq!(age.secs(), 3 * unit.secs());
-        assert_eq!(age_text(age), text);
-        let fault = parse_age("1y").unwrap_err();
-        assert!(fault.contains(unit.letter()) && fault.contains(unit.name()), "{fault}");
-    }
 }
 
 #[test]
