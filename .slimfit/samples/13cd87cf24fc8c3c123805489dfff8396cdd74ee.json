@@ -1,0 +1,29 @@
+{
+  "tip": "13cd87cf24fc8c3c123805489dfff8396cdd74ee",
+  "from": "b788909e7c915a6c844ac9a8f7db23e67b64d18e",
+  "pool": 21,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/cli/src/world.rs:46:22: delete field shared_tmp from struct Places expression in read",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/scan.rs:120:5: replace tmpdir -> Vec<Value> with vec![]",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/rules/src/lib.rs:192:9: replace Root::name -> &'static str with \"\"",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/rules/src/lib.rs:218:9: replace Places::of -> &str with \"xyzzy\"",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/rules/src/lib.rs:202:9: replace Root::what -> &'static str with \"xyzzy\"",
+        "outcome": "survived"
+      }
+    ]
+  }
+}

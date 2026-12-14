@@ -195,3 +195,16 @@ fn the_manual_names_every_root_and_age_unit() {
         );
     }
 }
+
+/// A glob's roots are named with what each stands for, and `/tmp/`, shared by
+/// every user, with the limits a Rule there keeps to.
+#[test]
+fn the_manual_says_what_each_root_stands_for() {
+    let manual = diskreap::manual().manual().unwrap();
+    assert!(manual.contains("`~/` (the home directory)"), "{manual}");
+    let shared = manual.split("`/tmp/` (").nth(1).expect("the manual names `/tmp/`'s place");
+    let shared = shared.split(')').next().unwrap();
+    for limit in ["/private/tmp", "one level of entries", "no `**`", "only your own go"] {
+        assert!(shared.contains(limit), "`/tmp/` is said without `{limit}`: {shared}");
+    }
+}
