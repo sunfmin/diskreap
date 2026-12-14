@@ -2,8 +2,8 @@
   "suites": {
     "rust": {
       "prod_lines": 2459,
-      "test_lines": 1527,
-      "tests": 70,
+      "test_lines": 1523,
+      "tests": 69,
       "failures": 0,
       "test_seconds": 3.265,
       "covered_lines": 1569,
@@ -113,6 +113,18 @@
       "test": "diskreap-rules::tests::every_root_starts_a_glob_at_its_place",
       "hash": "7a1688fa6b223d4f",
       "reason": "each root's glob starts at its own place, and a glob with no root names every root; the floor test checks which globs are refused"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap-judge::tests::a_change_in_the_future_is_recent",
+      "hash": "102c3726384585ab",
+      "reason": "a newest time after now (a clock set back) holds the Match; goes_only_when_old_enough draws only ages from 0 up, never a time in the future"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap-judge::tests::a_summary_counts_and_names_the_largest",
+      "hash": "3419c34c49f94611",
+      "reason": "asserts summary's counts, bytes, holds and the largest ten exactly; the CLI process test only runs summary on its way to a clean"
     }
   ],
   "kept_spans": [
@@ -129,7 +141,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 93,
-      "test_seconds": 3.732
+      "test_seconds": 3.96
     }
   }
 }

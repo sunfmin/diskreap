@@ -28,11 +28,6 @@ fn day() -> Age {
 }
 
 #[test]
-fn an_old_unused_match_goes() {
-    assert_eq!(judge(&facts(), day(), NOW, &places()), Verdict::Delete);
-}
-
-#[test]
 fn every_hold_is_named() {
     let f = Facts {
         path: "/Users/me/target".into(),
