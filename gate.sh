@@ -13,6 +13,10 @@ export PATH RUSTUP_TOOLCHAIN
 
 cargo fmt --all --check
 
+# The release refuses a desc that says nothing of what diskreap does, and marks
+# the formula a tool for agents.
+packaging/release-test.sh
+
 # The gate's reading of Flux's summaries is itself tested.
 ./flux-summary-test.sh >/dev/null
 

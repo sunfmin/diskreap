@@ -3,12 +3,16 @@
 # (.github/workflows/release.yml) and a human at a terminal run the same thing.
 #
 #   release.sh version          the version Cargo builds
-#   release.sh check <tag>      fail unless <tag> is v<version>
+#   release.sh check <tag>      fail unless <tag> is v<version> and vet passes
 #   release.sh build            both macOS binaries, Apple Silicon and Intel,
 #                               on rustup's stable toolchain
 #   release.sh package          what was built, checked, to
 #                               dist/diskreap-<version>-macos-<arch>.tar.gz, with
 #                               dist/SHA256SUMS and the formula dist/diskreap.rb
+#   release.sh vet              fail, naming each rule broken, unless the desc
+#                               says what diskreap does as Homebrew shows it
+#   release.sh dry-run          vet, then the formula on stdout, its sha256s
+#                               left as @SHA256@: builds and publishes nothing
 #   release.sh formula          the Homebrew formula for the archives in dist/
 #   release.sh release          what is in dist/ to this repository's release
 #                               v<version>, which the formula downloads from
@@ -30,6 +34,10 @@ TAP=sunfmin/homebrew-tap
 ARCHES="arm64 x86_64"
 DIST=${DIST:-dist}
 TARGET_DIR=${CARGO_TARGET_DIR:-target}
+# The desc brew shows beside the name: the binary crate's description, its one
+# home. A tool made for agents holds its skill, and the formula says so.
+DESC=$(sed -n 's/^description = "\(.*\)"$/\1/p' crates/cli/Cargo.toml)
+SKILL=skills/$NAME/SKILL.md
 
 version() {
     cargo pkgid -p "$NAME" | sed 's/.*[#@]//'
@@ -48,7 +56,42 @@ archive() {
 }
 
 sha() {
-    shasum -a 256 "$1" | cut -d' ' -f1
+    if [ -n "${DRY:-}" ]; then
+        echo @SHA256@
+    else
+        shasum -a 256 "$1" | cut -d' ' -f1
+    fi
+}
+
+# Fails, naming each rule broken, unless the desc says what diskreap does: in
+# English, at most Homebrew's 80 characters, not starting with the name brew
+# shows beside it, not how it is built, no period at its end.
+vet() {
+    broken=''
+    rule() {
+        echo "release: crates/cli/Cargo.toml's description $1: $DESC" >&2
+        broken=yes
+    }
+    if [ -z "$DESC" ]; then
+        rule "is empty"
+    else
+        [ "${#DESC}" -le 80 ] || rule "is ${#DESC} characters, more than Homebrew's 80"
+        lower=$(echo "$DESC" | tr '[:upper:]' '[:lower:]')
+        case "$lower" in "$NAME"*) rule "starts with the tool's name, which brew shows beside it" ;; esac
+        case "$lower" in *binary* | *"parses a command"*) rule "says how the tool is built (\`binary\`, \`parses a command\`), not what it does" ;; esac
+        case "$DESC" in *.) rule "ends with a period" ;; esac
+    fi
+    [ -z "$broken" ] || {
+        echo "release: say in crates/cli/Cargo.toml's description what $NAME does, in English, at most 80 characters, not starting with its name, no period at its end" >&2
+        exit 1
+    }
+}
+
+# The formula's opening: its class line, then, for a tool made for agents (its
+# repository holds $SKILL), the line that marks it so.
+opening() {
+    echo "class Diskreap < Formula"
+    [ ! -f "$SKILL" ] || echo "  # audience: agent"
 }
 
 # Fails, naming the step to run first, unless every archive is in dist/.
@@ -71,6 +114,7 @@ check)
         echo "release: the tag $tag is not v$(version), the version in Cargo.toml: set the version there, or tag v$(version)" >&2
         exit 1
     fi
+    vet
     ;;
 build)
     # The toolchain's own bin goes first on PATH. A `cargo` that is ahead of
@@ -132,17 +176,25 @@ package)
         echo "$DIST/$(archive "$arch")"
     done
     (cd "$DIST" && for arch in $ARCHES; do shasum -a 256 "$(archive "$arch")"; done) > "$DIST/SHA256SUMS"
+    vet
     "$0" formula > "$DIST/$NAME.rb"
     ruby -c "$DIST/$NAME.rb" >/dev/null
     echo "$DIST/SHA256SUMS"
     echo "$DIST/$NAME.rb"
     ;;
+vet)
+    vet
+    ;;
+dry-run)
+    vet
+    DRY=yes "$0" formula
+    ;;
 formula)
-    packaged
+    [ -n "${DRY:-}" ] || packaged
     base=https://github.com/$REPO/releases/download/v$(version)
     cat <<FORMULA
-class Diskreap < Formula
-  desc "Agent CLI that frees disk space by Rules kept in a private gist, safely"
+$(opening)
+  desc "$DESC"
   homepage "https://github.com/$REPO"
   version "$(version)"
   license "Apache-2.0"
@@ -234,7 +286,7 @@ publish)
     "$0" tap
     ;;
 *)
-    sed -n '2,24p' "$0" >&2
+    sed -n '2,27p' "$0" >&2
     exit 2
     ;;
 esac

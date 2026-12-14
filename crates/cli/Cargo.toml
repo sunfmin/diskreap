@@ -1,6 +1,6 @@
 [package]
 name = "diskreap"
-description = "An agent CLI that frees disk space by Rules kept in a private gist, deleting only what is safe"
+description = "Frees disk space on a Mac by rules in a private gist, deleting only what is safe"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
