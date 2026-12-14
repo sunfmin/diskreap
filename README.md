@@ -47,9 +47,8 @@ macOS only, Apache-2.0 ([ADR 0002](docs/adr/0002-macos-only-and-pure-crates-chec
 ## Developing
 
 `./gate.sh` decides whether a change may land, run where the change is made: `cargo fmt
---check`, `./verify.sh` (Flux over the pure crates, each of which must report `0
-trusted; 0 ignored`, as `./flux-summary.sh` reads it; `./flux-summary-test.sh`
-tests that reading), `cargo clippy -D warnings` and `cargo nextest run`. It
+--check`, `./verify.sh --gate` (Flux over the pure crates, each of which must report `0
+trusted; 0 ignored`), `cargo clippy -D warnings` and `cargo nextest run`. It
 runs on the rustup nightly `./verify.sh --toolchain` prints and needs:
 
 - Flux, from Homebrew: `brew install sunfmin/tap/flux-toolchain`, which brings
@@ -59,8 +58,8 @@ runs on the rustup nightly `./verify.sh --toolchain` prints and needs:
 
 `./verify.sh` names what to install or pin when the toolchain is missing or
 Cargo.toml pins another Flux.
-Each pure crate is listed in `verify.sh`'s `PURE`: a new one is added there,
-or Flux never checks it. Terms are in [GLOSSARY.md](GLOSSARY.md), decisions
+`./verify.sh` checks every crate whose Cargo.toml has
+`[package.metadata.flux]`, so a new pure crate opts in there. Terms are in [GLOSSARY.md](GLOSSARY.md), decisions
 in [docs/adr](docs/adr). Tests run the real binary with `gh`, `lsof`, `ps`
 and `mdfind` stood in for by `crates/cli/examples/standin.rs`; a debug build
 reads `DISKREAP_NOW` and `DISKREAP_LARGE` so tests can move the clock and

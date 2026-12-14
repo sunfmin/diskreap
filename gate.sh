@@ -3,35 +3,25 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# It runs on rustup's nightly, the one the installed flux-toolchain names
-# (./verify.sh --toolchain), whatever the shell that started it has on its
-# PATH: a Homebrew `cargo` ahead of rustup's breaks when Homebrew moves a
-# library under it. The release builds on stable, where Flux's attributes
-# expand to nothing.
+# The whole gate runs on rustup's nightly that the installed flux-toolchain
+# names, the one Flux runs on, whatever the shell that started it has on its
+# PATH: a Homebrew `cargo` ahead of rustup's lacks rustup's components. It
+# moves when the toolchain moves; verify.sh refuses one rustup lacks, naming
+# the line that installs it. Flux's attributes expand to nothing elsewhere, so
+# a release still builds on stable.
 PATH="$HOME/.cargo/bin:$PATH"
 RUSTUP_TOOLCHAIN=$(./verify.sh --toolchain)
 export PATH RUSTUP_TOOLCHAIN
 
 cargo fmt --all --check
 
-# The gate's reading of Flux's summaries is itself tested.
-./flux-summary-test.sh >/dev/null
-
-# Flux runs first, alone: beside the tests it shares the cores, and its time
-# measures them. A solver query past twenty seconds fails naming its function
-# (`-Ffixpoint-timeout`), it checks on past an error so one run names every
-# slow function (`-Fcatch-bugs`), and it reports the slowest (`-Ftimings`).
-# Every function of every pure crate is checked: Flux's summary of each one
-# must say `0 trusted; 0 ignored` (./flux-summary.sh reads it).
-FLUXFLAGS="-Ftimings -Ffixpoint-timeout=20 -Fcatch-bugs -Flog-dir=$PWD/target/flux-log"
-export FLUXFLAGS
-flux_log=$(mktemp)
-trap 'rm -f "$flux_log"' EXIT
-./verify.sh --message-format=json-render-diagnostics >"$flux_log" 2>&1 && flux_status=0 || flux_status=$?
-awk '!/^\{/' "$flux_log" >&2
-[ "$flux_status" -eq 0 ] || exit "$flux_status"
-# shellcheck disable=SC2046
-./flux-summary.sh "$flux_log" $(sed -n 's/^PURE="\(.*\)"$/\1/p' verify.sh)
+# Flux runs first, alone, before anything else is built: run beside the tests
+# it shares the cores with every one of them, and how long it took says more of
+# them than of it. verify.sh stops a solver query of one function past twenty
+# seconds as an error naming it, checks on past an error so one run names every
+# slow function, and times each function; with --gate it fails unless every
+# function of every Flux crate is checked, none trusted or ignored.
+./verify.sh --gate
 
 cargo clippy --workspace --all-targets --quiet -- -D warnings
 
