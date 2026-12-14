@@ -114,19 +114,11 @@ fn repo_root(dir: &Path) -> Option<PathBuf> {
 
 /// Where apps are installed.
 fn app_dirs(home: &str) -> Vec<PathBuf> {
-    let mut dirs: Vec<PathBuf> = [
-        "/Applications",
-        "/Applications/Utilities",
-        "/System/Applications",
-        "/Library/Input Methods",
-    ]
-    .iter()
-    .map(PathBuf::from)
-    .collect();
+    let mut dirs = system_app_dirs();
     dirs.push(Path::new(home).join("Applications"));
     dirs.push(Path::new(home).join("Library/Input Methods"));
-    // An app may sit in a folder of its own in /Applications.
-    let nested: Vec<PathBuf> = std::fs::read_dir("/Applications")
+    // An app may sit in a folder of its own in /Applications, the first.
+    let nested: Vec<PathBuf> = std::fs::read_dir(&dirs[0])
         .into_iter()
         .flatten()
         .flatten()
@@ -134,6 +126,24 @@ fn app_dirs(home: &str) -> Vec<PathBuf> {
         .filter(|p| p.is_dir() && p.extension().is_none_or(|e| e != "app"))
         .collect();
     dirs.extend(nested);
+    dirs
+}
+
+/// Where apps are installed outside the home directory, /Applications first.
+fn system_app_dirs() -> Vec<PathBuf> {
+    let dirs = [
+        "/Applications",
+        "/Applications/Utilities",
+        "/System/Applications",
+        "/Library/Input Methods",
+    ]
+    .map(PathBuf::from)
+    .to_vec();
+    // Tests stand a directory of their own in for them all: they hold what
+    // the host has installed, a bundle id read from each. Only a debug build
+    // reads it.
+    #[cfg(debug_assertions)]
+    let dirs = std::env::var_os("DISKREAP_APPLICATIONS").map_or(dirs, |d| vec![PathBuf::from(d)]);
     dirs
 }
 

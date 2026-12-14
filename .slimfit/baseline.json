@@ -1,21 +1,173 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 2459,
-      "test_lines": 1536,
-      "tests": 73,
+      "prod_lines": 2464,
+      "test_lines": 1524,
+      "tests": 69,
       "failures": 0,
-      "test_seconds": 3.613,
-      "covered_lines": 1557,
-      "uncovered_lines": 105
+      "test_seconds": 2.331,
+      "covered_lines": 1568,
+      "uncovered_lines": 93
     }
   },
   "loosened": [],
-  "kept": [],
+  "kept": [
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::unless_running_holds_while_the_program_runs",
+      "hash": "edc68137a9647657",
+      "reason": "holds a Match while its program runs, then deletes it once it stops: the clean-deletes test's exact event list would change with a second rule in it"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::an_old_cargo_target_goes_and_its_project_stays",
+      "hash": "c4ac5a5fc602d2d9",
+      "reason": "the one test of plan then clean on a cargo target: plan deletes nothing, the events, the deleted path, freed bytes and a second clean finding nothing; the process test checks only what a held Match keeps"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::clean_deletes_as_it_finds_and_names_each_in_turn",
+      "hash": "05867b1df812b0fd",
+      "reason": "asserts the exact order of clean's events; any Match folded in from the symlink test changes that list"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::a_symlink_match_goes_alone_and_symlinks_inside_are_not_followed",
+      "hash": "1dc5b0f3876246d6",
+      "reason": "a Match that is a link, and links inside a Match, are not followed: the hidden-directories test checks markers under a different Rule"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::a_recent_change_anywhere_inside_holds_it",
+      "hash": "81ccb6f065173288",
+      "reason": "runs with the clock where the files were made, so they are recent; the read-lately test moves the clock forward, which would make this one's change old"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::a_file_read_lately_holds_it_though_nothing_changed",
+      "hash": "06eb2c4715afa69f",
+      "reason": "an access time alone holds a Match, under the cargo-target Rule; the hidden-directories test runs a node-modules Rule with a marker list and checks what goes"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::what_tools_installed_in_hidden_directories_is_not_a_match",
+      "hash": "6a2f09407cfae0dd",
+      "reason": "a walk of the whole home skips hidden tool installs and unmarked packages; the --path test checks one given path, a different route"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::clean_with_a_path_deletes_that_match_alone",
+      "hash": "fd0b3f4ba9acea0b",
+      "reason": "clean --path deletes the named Match and leaves another, answering paths and unmatched; the old-target test runs plan and clean without a path"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::a_glob_does_not_reach_through_a_symlinked_directory",
+      "hash": "7b376889a5c2a7fe",
+      "reason": "a walk does not follow a linked directory; folding it into the shared-walk test changes the exact match lists that test asserts per Rule"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::a_path_is_held_as_a_walk_would_hold_it",
+      "hash": "e4d8e8d1147367ef",
+      "reason": "a path given to clean --path is held as recent as a walk would hold it: the --path route, which the walk test does not take"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::a_repository_inside_holds_it",
+      "hash": "def714aedcbd80bb",
+      "reason": "a git repository inside a Match holds it, a hold of its own that the open-file test does not judge"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap-rules::tests::literal_and_star",
+      "hash": "3e72c958e57f30ae",
+      "reason": "a property over every short name: a literal matches only itself and * every name; globs_match_paths checks a few fixed paths"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap-rules::tests::floor_keeps_shallow_paths",
+      "hash": "8c159d9f57f0e525",
+      "reason": "a property over every path under home: the floor keeps it unless deep enough; the_floor checks a fixed list, and truefit's fixed-floor promise names this one"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap-rules::tests::any_depth_does_not_go_into_hidden_directories",
+      "hash": "b0e31337c991fede",
+      "reason": "hidden directories are skipped, a hidden Match is still found, a glob that starts inside one goes in; the walk test checks Library, Trash and .git only. truefit's any-depth-skips-hidden names it"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap-rules::tests::any_depth_skips_library_trash_and_git",
+      "hash": "7edc75b7bcb089bf",
+      "reason": "asserts skipped() itself: Library only directly in home, and a glob starting in Library goes in; the walk test asserts reached() of paths, not which directory is skipped"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap-rules::tests::every_fault_is_named_at_once",
+      "hash": "7e0d69903b7fe28c",
+      "reason": "the pure crate answers all five faults of one Rule; the CLI test checks the messages through the binary, not that each fault is counted once"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap-rules::tests::every_root_starts_a_glob_at_its_place",
+      "hash": "7a1688fa6b223d4f",
+      "reason": "each root's glob starts at its own place, and a glob with no root names every root; the floor test checks which globs are refused"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap-judge::tests::a_change_in_the_future_is_recent",
+      "hash": "102c3726384585ab",
+      "reason": "a newest time after now (a clock set back) holds the Match; goes_only_when_old_enough draws only ages from 0 up, never a time in the future"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap-judge::tests::a_summary_counts_and_names_the_largest",
+      "hash": "3419c34c49f94611",
+      "reason": "asserts summary's counts, bytes, holds and the largest ten exactly; the CLI process test only runs summary on its way to a clean"
+    }
+  ],
+  "kept_files": [
+    {
+      "suite": "rust",
+      "file": "crates/rules/src/lib.rs",
+      "prod_lines": 576,
+      "commits_90d": 5,
+      "commits_total": 5,
+      "reason": "the pure crate behind every effect: a Rule read and written, its glob compiled and matched, the floor and where a walk goes, each behind a function the effect crate calls with plain values and Flux checks; its five commits in 90 days each added a feature (a /tmp/ root, marker lists, hidden directories, help quoted from Root and AgeUnit, a Flux bump), none spread across it"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/lib.rs",
+      "prod_lines": 316,
+      "commits_90d": 10,
+      "commits_total": 10,
+      "reason": "the effect crate's front: parses the command line through the manual, runs each command in a function of its own and prints its one JSON object; the rule commands read and write the gist through gh.rs, the runs go to run.rs. Its nine commits in 90 days each added a command or a check of one, which lands here by design"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/run.rs",
+      "prod_lines": 275,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "Run is deep: new, rule and rules hide the shared walk on several threads, reading lsof, ps and the apps once, judging each Match by the pure judge and deleting it as found; its seven commits in 90 days were features of the run (--path, reviewed paths, events, a shared walk), each behind that same small interface"
+    }
+  ],
+  "kept_spans": [
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/gh.rs",
+      "start": 26,
+      "end": 30,
+      "function": "gh (closure)",
+      "hash": "2b777550a03d734e",
+      "reason": "runs only when the host has no gh program: the spawn fails only against the real PATH, which a fast in-process test cannot take gh off without racing every other test; the tests that could spawn diskreap with no gh on PATH are process spawns, not fast"
+    }
+  ],
   "measured": {
     "rust": {
-      "uncovered_lines": 105,
-      "test_seconds": 3.85
+      "uncovered_lines": 98,
+      "test_seconds": 2.331
     }
   }
 }

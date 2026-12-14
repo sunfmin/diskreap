@@ -19,13 +19,12 @@ diskreap clean --path P ...         # delete the paths plan found, once looked o
 ```
 
 A Match goes only when nothing in it was changed or used (read: its access
-time, counted a day later) within the Rule's min_age, no
-process holds it open or works in it, its Rule's programs are not running and
-its apps not installed, and the floor lets it: never `~`, `~/Library` or what
-is directly in them, never outside `~`, your `/var/folders` entry and `/tmp`
-(`/private/tmp`, where only your own entries go), never `/tmp` itself, never a
-git repository or anything git tracks, never through a symlink or onto
-another volume, never another user's file
+time, counted a day later) within the Rule's min_age, no process holds it open
+or works in it, its Rule's programs are not running and its apps not
+installed, and the floor lets it: never `~`, `~/Library` or what is directly in
+them, nothing outside `~`, your `/var/folders` entry and your own entries of
+`/tmp`, never a git repository or what git tracks, never through a symlink,
+onto another volume or into another user's file
 ([ADR 0001](docs/adr/0001-safety-from-confirmed-rules-and-a-fixed-floor.md)).
 
 ## Install
@@ -47,10 +46,9 @@ macOS only, Apache-2.0 ([ADR 0002](docs/adr/0002-macos-only-and-pure-crates-chec
 
 ## Developing
 
-`./gate.sh` decides whether a change may land, run where the change is made: `cargo fmt
---check`, `./verify.sh --gate` (Flux over the pure crates, each of which must report `0
-trusted; 0 ignored`), `cargo clippy -D warnings` and `cargo nextest run`. It
-runs on the rustup nightly `./verify.sh --toolchain` prints and needs:
+`./gate.sh` decides whether a change may land, run where the change is made;
+it names each of its steps. It runs on the rustup nightly `./verify.sh
+--toolchain` prints and needs:
 
 - Flux, from Homebrew: `brew install sunfmin/tap/flux-toolchain`, which brings
   its own fixpoint and z3; Cargo.toml pins the Flux crates at the revision it
@@ -58,57 +56,17 @@ runs on the rustup nightly `./verify.sh --toolchain` prints and needs:
 - cargo-nextest: `cargo install cargo-nextest --locked`
 
 `./verify.sh` names what to install or pin when the toolchain is missing or
-Cargo.toml pins another Flux.
-`./verify.sh` checks every crate whose Cargo.toml has
-`[package.metadata.flux]`, so a new pure crate opts in there. Terms are in [GLOSSARY.md](GLOSSARY.md), decisions
-in [docs/adr](docs/adr). Tests run the real binary with `gh`, `lsof`, `ps`
-and `mdfind` stood in for by `crates/cli/examples/standin.rs`; a debug build
-reads `DISKREAP_NOW`, `DISKREAP_LARGE` and `DISKREAP_SHARED_TMP` so tests can
-move the clock, shrink a gigabyte and stand a directory in for `/private/tmp`,
-and a release build reads none of them.
+Cargo.toml pins another Flux, and checks every crate whose Cargo.toml has
+`[package.metadata.flux]`. Terms are in [GLOSSARY.md](GLOSSARY.md), decisions
+in [docs/adr](docs/adr). Tests run the real binary with the programs it calls
+stood in for by `crates/cli/examples/standin.rs`, and set the `DISKREAP_*`
+variables a debug build reads (`crates/cli/tests/common/mod.rs`); a release
+build reads none of them.
 
 ## Cutting a release
 
 factorium cuts each version: its `[cut]` (`factorium.toml`) runs
-`packaging/release.sh cut v<version>`, which sets `version` in `Cargo.toml`,
-commits it, pushes the tag `v<version>`, waits for the release workflow's run
-of it and checks the tap's formula is that version.
-
-The desc brew shows is `crates/cli/Cargo.toml`'s `description`; the cut and
-the workflow refuse one `packaging/release.sh vet` refuses, and `dry-run`
-prints the formula without building. The formula says `# audience: agent`
-while `skills/diskreap/SKILL.md` is there.
-
-On the pushed tag the
-[release workflow](.github/workflows/release.yml) builds both macOS binaries
-on stable Rust, makes this repository's release `v<version>` of the two
-archives, `SHA256SUMS` and the formula generated from them, and pushes the
-formula to [`sunfmin/homebrew-tap`](https://github.com/sunfmin/homebrew-tap)
-as `Formula/diskreap.rb`. The release needs nothing but the workflow's own
-token; the tap is a second repository, which that token cannot write, so its
-step pushes with the repository secret `HOMEBREW_TAP_DEPLOY_KEY`, an SSH
-deploy key that may write the tap, and fails without it, naming the line
-below that does it by hand.
-
-By hand it is the same steps, on a Mac, with the tag's commit checked out and
-from a shell where `gh` and `git` may write this repository and the tap:
-
-```sh
-packaging/release.sh check "$(git describe --tags --exact-match)"   # the commit checked out is v<version>
-packaging/release.sh build      # both targets, on rustup's stable toolchain
-packaging/release.sh package    # dist/diskreap-<version>-macos-<arch>.tar.gz, each checked; SHA256SUMS; diskreap.rb
-packaging/release.sh publish    # release, then tap: the files to the release v<version>, the formula to the tap
-```
-
-`publish` is two steps, each of which runs alone too, and again after a
-failure: `release` alone makes or refills the GitHub release, and
-
-```sh
-packaging/release.sh release    # dist/ to this repository's release v<version>
-packaging/release.sh tap        # dist/diskreap.rb to the tap: what CI does with HOMEBREW_TAP_DEPLOY_KEY
-```
-
-`build` uses rustup's stable toolchain whatever `cargo` is first on `PATH`,
-and names the line that installs it when it, or the Intel target, is
-missing. `package` refuses a binary of the wrong arch, or one whose
-`--version` is not the release: build at the tag, with no changes.
+`packaging/release.sh cut v<version>`. `packaging/release.sh` names every step
+of a release and how to cut one by hand; the
+[release workflow](.github/workflows/release.yml) says what the pushed tag
+builds and publishes, and the secret the tap needs.

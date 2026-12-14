@@ -5,19 +5,6 @@ use serde_json::json;
 use crate::common::{Env, cargo_target_rule};
 
 #[test]
-fn init_makes_one_private_gist_and_then_finds_it() {
-    let env = Env::new();
-    let first = env.run(&["init"]);
-    assert_eq!(first.code, 0, "{}", first.stdout);
-    assert_eq!(first.answer["created"], true);
-    assert_eq!(first.answer["rules"], 0);
-    let again = env.run(&["init"]);
-    assert_eq!(again.answer["created"], false);
-    assert_eq!(again.answer["gist"], first.answer["gist"]);
-    assert_eq!(env.state()["gists"].as_object().unwrap().len(), 1);
-}
-
-#[test]
 fn with_no_gist_commands_say_to_init() {
     let env = Env::new();
     let out = env.run(&["plan"]);
@@ -152,9 +139,12 @@ fn listings(env: &Env) -> usize {
 }
 
 #[test]
-fn the_gist_found_once_is_remembered_and_looked_for_again_when_gone() {
+fn init_makes_one_gist_remembered_and_looked_for_again_when_gone() {
     let env = Env::new();
     let init = env.run(&["init"]);
+    assert_eq!(init.code, 0, "{}", init.stdout);
+    assert_eq!(init.answer["created"], true);
+    assert_eq!(init.answer["rules"], 0);
     let cache = env.home.join(".config/diskreap/gist");
     let id = init.answer["gist"].as_str().unwrap();
     assert_eq!(std::fs::read_to_string(&cache).unwrap().trim(), id);
@@ -171,8 +161,11 @@ fn the_gist_found_once_is_remembered_and_looked_for_again_when_gone() {
     assert_eq!(std::fs::read_to_string(&cache).unwrap().trim(), id);
     assert!(listings(&env) > before);
 
-    // No cache at all is the same as a first run.
+    // No cache at all is the same as a first run: init finds the gist it made.
     std::fs::remove_file(&cache).unwrap();
-    assert_eq!(env.run(&["init"]).answer["created"], false);
+    let again = env.run(&["init"]);
+    assert_eq!(again.answer["created"], false);
+    assert_eq!(again.answer["gist"], id);
     assert!(cache.exists());
+    assert_eq!(env.state()["gists"].as_object().unwrap().len(), 1, "init makes one gist");
 }

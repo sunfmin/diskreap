@@ -67,11 +67,14 @@ fn levelled(text: &str) -> String {
         .join("\n")
 }
 
+/// Each command's `--help` and `-h` answer its section of the manual, and
+/// every `diskreap <command>` the manual names is one of them.
 #[test]
-fn each_command_answers_its_own_section() {
+fn each_command_answers_its_own_section_and_the_manual_names_no_other() {
     let env = Env::new();
     let manual = env.run(&["help", "all"]).stdout;
-    for command in commands() {
+    let commands = commands();
+    for command in &commands {
         for flag in ["--help", "-h"] {
             let mut args: Vec<&str> = command.split(' ').collect();
             args.push(flag);
@@ -90,12 +93,6 @@ fn each_command_answers_its_own_section() {
         let args: Vec<&str> = command.split(' ').chain(["--help"]).collect();
         assert!(env.run(&args).stdout.contains("Answers"), "{command} says no answer");
     }
-}
-
-#[test]
-fn the_manual_names_only_commands_there_are() {
-    let env = Env::new();
-    let manual = env.run(&["help", "all"]).stdout;
     let mut named: Vec<String> = manual
         .split("`diskreap ")
         .skip(1)
@@ -115,10 +112,8 @@ fn the_manual_names_only_commands_there_are() {
     named.dedup();
     assert!(named.len() >= answering().len(), "{named:?}");
     for command in named {
-        let args: Vec<&str> = command.split(' ').chain(["--help"]).collect();
-        let out = env.run(&args);
-        assert_eq!(out.code, 0, "the manual names `diskreap {command}`: {}", out.stdout);
-        assert!(out.stdout.starts_with(&format!("# `diskreap {command}`\n")), "{command}");
+        // Every command answers its section above.
+        assert!(commands.contains(&command), "the manual names `diskreap {command}`, no command");
     }
 }
 

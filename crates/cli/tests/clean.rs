@@ -1,6 +1,6 @@
 //! plan and clean: what goes, and above all what stays.
 
-use serde_json::{Value, json};
+use serde_json::json;
 
 use crate::common::{Env, cargo_target_rule, file, git};
 
@@ -56,14 +56,21 @@ fn an_old_cargo_target_goes_and_its_project_stays() {
 }
 
 #[test]
-fn a_target_with_no_marker_is_not_a_match() {
+fn a_target_with_no_marker_or_in_library_or_trash_is_not_a_match() {
     let mut env = Env::with_rules(json!([cargo_target_rule()]));
     let precious = env.home.join("photos/target/me.jpg");
     file(&precious, "me");
+    for base in ["Library/x", ".Trash/y"] {
+        let proj = env.home.join(base);
+        file(&proj.join("Cargo.toml"), "");
+        file(&proj.join("target/z"), "");
+    }
     env.later();
     let clean = env.clean();
-    assert_eq!(clean.answer["matched"], 0);
-    assert!(precious.exists());
+    assert_eq!(clean.answer["matched"], 0, "{:?}", clean.events);
+    assert!(precious.exists(), "a target with no marker stays");
+    assert!(env.home.join("Library/x/target/z").exists(), "any depth does not go into Library");
+    assert!(env.home.join(".Trash/y/target/z").exists(), "any depth does not go into the Trash");
 }
 
 #[test]
@@ -99,33 +106,26 @@ fn a_file_read_lately_holds_it_though_nothing_changed() {
 }
 
 #[test]
-fn an_open_file_holds_it() {
-    let mut env = Env::with_rules(json!([cargo_target_rule()]));
-    let proj = env.home.join("dev/a");
-    file(&proj.join("Cargo.toml"), "");
-    file(&proj.join("target/debug/server"), "running");
-    env.set("open", json!([proj.join("target/debug/server")]));
-    env.later();
-    let clean = env.clean();
-    assert_eq!(clean.answer["rules"]["cargo-target"]["holds"]["in_use"], 1);
-    assert!(proj.join("target/debug/server").exists());
-}
-
-#[test]
-fn a_process_working_in_it_holds_it_and_a_similar_name_does_not() {
+fn an_open_file_or_a_process_working_in_it_holds_it_and_a_similar_name_does_not() {
     let mut env = Env::with_rules(json!([cargo_target_rule()]));
     let a = env.home.join("dev/a");
     let b = env.home.join("dev/b");
+    let c = env.home.join("dev/c");
     for p in [&a, &b] {
         file(&p.join("Cargo.toml"), "");
         file(&p.join("target/x"), "");
     }
-    // A process works in a/target; another holds `b/target2`, which is not in b/target.
-    env.set("open", json!([a.join("target"), b.join("target2/y")]));
+    file(&c.join("Cargo.toml"), "");
+    file(&c.join("target/debug/server"), "running");
+    // A process works in a/target; another holds `b/target2`, which is not in
+    // b/target; a third has c/target/debug/server open.
+    env.set("open", json!([a.join("target"), b.join("target2/y"), c.join("target/debug/server")]));
     env.later();
-    env.clean();
-    assert!(a.join("target").exists());
-    assert!(!b.join("target").exists());
+    let clean = env.clean();
+    assert_eq!(clean.answer["rules"]["cargo-target"]["holds"]["in_use"], 2, "{}", clean.stdout);
+    assert!(a.join("target").exists(), "a process working in it holds it");
+    assert!(!b.join("target").exists(), "a similar name does not hold it");
+    assert!(c.join("target/debug/server").exists(), "an open file holds it");
 }
 
 #[test]
@@ -133,37 +133,33 @@ fn git_tracked_output_stays_and_ignored_output_goes() {
     let mut env = Env::with_rules(json!([cargo_target_rule()]));
     let tracked = env.home.join("dev/tracked");
     let ignored = env.home.join("dev/ignored");
-    for repo in [&tracked, &ignored] {
+    let forced = env.home.join("dev/forced");
+    for repo in [&tracked, &ignored, &forced] {
         file(&repo.join("Cargo.toml"), "");
         file(&repo.join("target/out"), "");
         git(repo, &["init", "-q"]);
     }
     git(&tracked, &["add", "."]);
     git(&tracked, &["commit", "-qm", "x"]);
-    file(&ignored.join(".gitignore"), "target/\n");
-    git(&ignored, &["add", "."]);
-    git(&ignored, &["commit", "-qm", "x"]);
+    for repo in [&ignored, &forced] {
+        file(&repo.join(".gitignore"), "target/\n");
+        git(repo, &["add", "."]);
+    }
+    // A file forced into git inside the ignored target.
+    git(&forced, &["add", "-f", "target/out"]);
+    for repo in [&ignored, &forced] {
+        git(repo, &["commit", "-qm", "x"]);
+    }
     env.later();
     let clean = env.clean();
-    assert_eq!(clean.answer["rules"]["cargo-target"]["holds"]["git_tracked"], 1);
-    assert!(tracked.join("target/out").exists());
-    assert!(!ignored.join("target").exists());
-}
-
-#[test]
-fn a_file_forced_into_git_inside_an_ignored_dir_holds_it() {
-    let mut env = Env::with_rules(json!([cargo_target_rule()]));
-    let repo = env.home.join("dev/r");
-    file(&repo.join("Cargo.toml"), "");
-    file(&repo.join(".gitignore"), "target/\n");
-    file(&repo.join("target/keep.txt"), "forced");
-    git(&repo, &["init", "-q"]);
-    git(&repo, &["add", "."]);
-    git(&repo, &["add", "-f", "target/keep.txt"]);
-    git(&repo, &["commit", "-qm", "x"]);
-    env.later();
-    env.clean();
-    assert!(repo.join("target/keep.txt").exists());
+    assert_eq!(
+        clean.answer["rules"]["cargo-target"]["holds"]["git_tracked"], 2,
+        "{}",
+        clean.stdout
+    );
+    assert!(tracked.join("target/out").exists(), "tracked output stays");
+    assert!(forced.join("target/out").exists(), "a file forced into git holds its ignored dir");
+    assert!(!ignored.join("target").exists(), "ignored output goes");
 }
 
 #[test]
@@ -232,20 +228,6 @@ fn the_floor_keeps_shallow_matches() {
     let clean = env.clean();
     assert_eq!(clean.answer["rules"]["cargo-target"]["holds"]["floor"], 1);
     assert!(env.home.join("target/x").exists());
-}
-
-#[test]
-fn any_depth_does_not_go_into_library_or_trash() {
-    let mut env = Env::with_rules(json!([cargo_target_rule()]));
-    for base in ["Library/x", ".Trash/y"] {
-        let proj = env.home.join(base);
-        file(&proj.join("Cargo.toml"), "");
-        file(&proj.join("target/z"), "");
-    }
-    env.later();
-    let clean = env.clean();
-    assert_eq!(clean.answer["matched"], 0);
-    assert!(env.home.join("Library/x/target/z").exists());
 }
 
 #[test]
@@ -320,6 +302,10 @@ fn plan_names_the_largest_ten_or_all() {
     }
     env.later();
     let plan = env.run(&["plan"]);
+    for key in ["matched", "deletable", "deletable_bytes"] {
+        assert!(plan.answer[key].is_u64(), "{key} is not a number: {}", plan.stdout);
+    }
+    assert!(plan.answer["note"].is_string(), "{}", plan.stdout);
     let largest = plan.answer["rules"]["bk"]["largest"].as_array().unwrap();
     assert_eq!(largest.len(), 10);
     assert!(largest[0]["path"].as_str().unwrap().ends_with("bk-11"));
@@ -341,20 +327,6 @@ fn lsof_failing_stops_the_run_before_anything_goes() {
     assert_eq!(clean.code, 1);
     assert!(clean.answer["error"].as_str().unwrap().contains("lsof"));
     assert!(env.tmpdir.join("bk-1/f").exists());
-}
-
-#[test]
-fn every_byte_count_is_a_number() {
-    let mut env =
-        Env::with_rules(json!([{"id": "bk", "glob": "$TMPDIR/bk-*", "why": "test leftovers"}]));
-    file(&env.tmpdir.join("bk-1/f"), "x");
-    env.later();
-    let plan = env.run(&["plan"]);
-    for key in ["matched", "deletable", "deletable_bytes"] {
-        assert!(plan.answer[key].is_u64(), "{key}: {}", plan.stdout);
-    }
-    assert!(plan.answer["note"].is_string());
-    let _: &Value = &plan.answer["seconds"];
 }
 
 #[test]
