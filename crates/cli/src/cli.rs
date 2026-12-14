@@ -1,6 +1,7 @@
 //! The command line: what each command takes, and the manual written beside
-//! it. `--help` answers the whole manual, `<command> --help` (or `-h`) one
-//! command's part, `help <topic>` a topic; `-h` alone is one screen.
+//! it. `--help` answers its index, `help all` the whole manual, `<command>
+//! --help` (or `-h`) one command's part, `help <topic>` a topic; `-h` alone
+//! is one screen.
 
 use std::ffi::OsString;
 
@@ -136,8 +137,8 @@ pub enum Command {
         rule: Option<String>,
         #[arg(long)]
         path: Vec<std::path::PathBuf>,
-        #[arg(long)]
-        all: bool,
+        #[command(flatten)]
+        all: agent_help::All,
     },
     /// Delete the paths named that are Matches nothing holds.
     ///
@@ -167,8 +168,8 @@ pub enum Command {
         rule: Option<String>,
         #[arg(long)]
         path: Vec<std::path::PathBuf>,
-        #[arg(long)]
-        all: bool,
+        #[command(flatten)]
+        all: agent_help::All,
     },
     /// Find large directories no Rule covers, deleting nothing.
     ///
@@ -193,9 +194,9 @@ pub enum Command {
     /// Each of its commands is in this manual as `diskreap rule <command>`; [how a Rule is written](help:writing-a-rule) is a topic of its own.
     #[command(subcommand, verbatim_doc_comment, next_help_heading = ANYONE)]
     Rule(RuleCommand),
-    /// Show the whole manual, or one topic of it.
+    /// Show the manual's index, the whole manual, or one topic of it.
     ///
-    /// `diskreap help [TOPIC]`: with no topic, the whole manual, as `--help` shows it; with one, that topic alone, such as `diskreap help writing-a-rule`.
+    /// `diskreap help [TOPIC]`: with no topic, the index, as `--help` shows it; `diskreap help all`, the whole manual; with another, that topic alone, such as `diskreap help writing-a-rule`.
     #[command(verbatim_doc_comment, next_help_heading = ANYONE)]
     Help { topic: Option<String> },
 }
@@ -233,8 +234,8 @@ pub enum RuleCommand {
     #[command(verbatim_doc_comment)]
     Check {
         rule: String,
-        #[arg(long)]
-        all: bool,
+        #[command(flatten)]
+        all: agent_help::All,
     },
     /// Add a Rule a person agreed to.
     ///
@@ -294,7 +295,9 @@ pub enum RuleCommand {
     Rm { id: String },
 }
 
-/// A Rule is one JSON object, such as:
+/// A Rule is one JSON object, and the Rule list in the gist is a list of them.
+///
+/// One is written as:
 ///
 /// ```jsonl
 /// {"id": "cargo-target", "glob": "~/**/target", "marker": "Cargo.toml", "min_age": "1d", "why": "cargo builds it again"}

@@ -5,7 +5,8 @@ and deletes only what is safe. A Rule names one kind of thing that may go
 (a file glob, a marker, a minimum age, programs and apps that hold it) and
 why; every Rule is one a person agreed to. Each command prints one JSON
 object; while it walks, every Match, deletion and finding is printed as it
-happens, one JSON object a line on stderr. `diskreap --help` is the manual.
+happens, one JSON object a line on stderr. `diskreap help all` is the manual,
+`diskreap --help` its index.
 
 ```sh
 diskreap doctor                     # what is missing, each with its fix
@@ -34,7 +35,7 @@ gh auth login        # once: the Rules live in a gist of yours
 diskreap doctor
 ```
 
-**For an AI agent**: a skill that sends an agent to `diskreap --help` installs
+**For an AI agent**: a skill that sends an agent to `diskreap help all` installs
 with:
 
 ```sh
@@ -49,16 +50,15 @@ macOS only, Apache-2.0 ([ADR 0002](docs/adr/0002-macos-only-and-pure-crates-chec
 --check`, `./verify.sh` (Flux over the pure crates, each of which must report `0
 trusted; 0 ignored`, as `./flux-summary.sh` reads it; `./flux-summary-test.sh`
 tests that reading), `cargo clippy -D warnings` and `cargo nextest run`. It
-runs on rustup's `nightly-2026-09-25` and needs the checker Cargo.toml pins:
+runs on the rustup nightly `./verify.sh --toolchain` prints and needs:
 
-- cargo-flux, built from the Flux revision pinned there:
-  `git clone https://github.com/flux-rs/flux && cd flux && git checkout <rev> && cargo xtask install`
-- fixpoint, built at the commit pinned there:
-  https://github.com/ucsd-progsys/liquid-fixpoint#how-to-build-and-install
-- z3 at the version pinned there: https://github.com/Z3Prover/z3/releases
+- Flux, from Homebrew: `brew install sunfmin/tap/flux-toolchain`, which brings
+  its own fixpoint and z3; Cargo.toml pins the Flux crates at the revision it
+  was built from
 - cargo-nextest: `cargo install cargo-nextest --locked`
 
-`./verify.sh` names the one to install when one is missing or another build.
+`./verify.sh` names what to install or pin when the toolchain is missing or
+Cargo.toml pins another Flux.
 Each pure crate is listed in `verify.sh`'s `PURE`: a new one is added there,
 or Flux never checks it. Terms are in [GLOSSARY.md](GLOSSARY.md), decisions
 in [docs/adr](docs/adr). Tests run the real binary with `gh`, `lsof`, `ps`
