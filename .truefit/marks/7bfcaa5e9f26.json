@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "`./verify.sh` names what to install or pin when the toolchain is missing or Cargo.toml pins another Flux, and checks every crate whose Cargo.toml has `[package.metadata.flux]`. Terms are in [GLOSSARY.md](GLOSSARY.md), decisions in [docs/adr](docs/adr). Tests run the real binary with the programs it calls stood in for by `crates/cli/examples/standin.rs`, and set the `DISKREAP_*` variables a debug build reads (`crates/cli/tests/common/mod.rs`); a release build reads none of them.",
+  "source": "README.md:58",
+  "why": "Flux keeps the first: ./gate.sh runs verify.sh --gate, which fails unless every function of every Flux crate is checked; the rest points to where the stand-ins and the debug variables live, each read only under #[cfg(debug_assertions)]"
+}

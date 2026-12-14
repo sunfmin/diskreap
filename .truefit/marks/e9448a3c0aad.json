@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "factorium cuts each version: its `[cut]` (`factorium.toml`) runs `packaging/release.sh cut v<version>`. `packaging/release.sh` names every step of a release and how to cut one by hand; the [release workflow](.github/workflows/release.yml) says what the pushed tag builds and publishes, and the secret the tap needs.",
+  "source": "README.md:68",
+  "why": "points to where a release's steps live: no behaviour a check could break"
+}
