@@ -11,6 +11,7 @@
 #                               dist/SHA256SUMS and the formula dist/diskreap.rb
 #   release.sh vet              fail, naming each rule broken, unless the desc
 #                               says what diskreap does as Homebrew shows it
+#                               and the skill's description begins `Use when`
 #   release.sh dry-run          vet, then the formula on stdout, its sha256s
 #                               left as @SHA256@: builds and publishes nothing
 #   release.sh formula          the Homebrew formula for the archives in dist/
@@ -67,9 +68,23 @@ sha() {
     fi
 }
 
+# The skill's description on one line, its one home being $SKILL's front
+# matter: a value on its line, or under `>`/`|` and their variants with its
+# folded lines joined, or quoted (a single-quoted '' being ').
+when() {
+    awk '
+        NR == 1 { if ($0 != "---") exit; next }
+        $0 == "---" { exit }
+        on && /^[^ \t]/ { exit }
+        /^description:/ { on = 1; sub(/^description:[ \t]*/, ""); if ($0 ~ /^[>|][-+]?$/) next }
+        on { sub(/^[ \t]+/, ""); sub(/[ \t]+$/, ""); if ($0 != "") { printf "%s%s", sep, $0; sep = " " } }
+    ' "$SKILL" | sed -e 's/^"\(.*\)"$/\1/' -e "/^'.*'\$/{s/^'//;s/'\$//;s/''/'/g;}"
+}
+
 # Fails, naming each rule broken, unless the desc says what diskreap does: in
 # English, at most Homebrew's 80 characters, not starting with the name brew
-# shows beside it, not how it is built, no period at its end.
+# shows beside it, not how it is built, no period at its end; and unless the
+# skill, if there is one, says first when an agent reaches for diskreap.
 vet() {
     broken=''
     rule() {
@@ -85,6 +100,16 @@ vet() {
         case "$lower" in *binary* | *"parses a command"*) rule "says how the tool is built (\`binary\`, \`parses a command\`), not what it does" ;; esac
         case "$DESC" in *.) rule "ends with a period" ;; esac
     fi
+    if [ -f "$SKILL" ]; then
+        case $(when) in
+        "Use when"*) ;;
+        *)
+            echo "release: $SKILL's description does not begin with 'Use when': $(when)" >&2
+            echo "release: begin it with when an agent should reach for $NAME, which the formula carries as its agent-when" >&2
+            exit 1
+            ;;
+        esac
+    fi
     [ -z "$broken" ] || {
         echo "release: say in crates/cli/Cargo.toml's description what $NAME does, in English, at most 80 characters, not starting with its name, no period at its end" >&2
         exit 1
@@ -92,10 +117,13 @@ vet() {
 }
 
 # The formula's opening: its class line, then, for a tool made for agents (its
-# repository holds $SKILL), the line that marks it so.
+# repository holds $SKILL), the lines that mark it so and say when an agent
+# reaches for it.
 opening() {
     echo "class Diskreap < Formula"
-    [ ! -f "$SKILL" ] || echo "  # audience: agent"
+    [ -f "$SKILL" ] || return 0
+    echo "  # audience: agent"
+    echo "  # agent-when: $(when)"
 }
 
 # Fails, naming the step to run first, unless every archive is in dist/.
