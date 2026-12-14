@@ -257,3 +257,10 @@ fn every_age_unit_reads_and_writes_back() {
         assert!(fault.contains(unit.letter()) && fault.contains(unit.name()), "{fault}");
     }
 }
+
+#[test]
+fn a_blank_why_is_refused() {
+    let faults = rule(json!({"id": "bk", "glob": "$TMPDIR/bk-*", "why": " "})).unwrap_err();
+    assert_eq!(faults.len(), 1, "{faults:?}");
+    assert!(faults[0].contains("the Rule `bk` says no `why`"), "{faults:?}");
+}
