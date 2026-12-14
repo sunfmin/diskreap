@@ -264,3 +264,11 @@ fn a_blank_why_is_refused() {
     assert_eq!(faults.len(), 1, "{faults:?}");
     assert!(faults[0].contains("the Rule `bk` says no `why`"), "{faults:?}");
 }
+
+#[test]
+fn a_min_age_that_is_not_text_is_refused() {
+    let faults =
+        rule(json!({"id": "bk", "glob": "$TMPDIR/bk-*", "min_age": 3, "why": "w"})).unwrap_err();
+    assert_eq!(faults.len(), 1, "{faults:?}");
+    assert!(faults[0].contains("the min_age `3`: write it as text like `1d`"), "{faults:?}");
+}
