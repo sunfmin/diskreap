@@ -2,10 +2,9 @@
 [gate]
 fast = "./gate.sh"
 # Set as `agent-cli help gate` says: about twice what `./gate.sh` takes cold,
-# and never under its floor of 600s, which holds here. Not yet timed whole:
-# Flux cannot run on this host until diskreap moves onto its flux-toolchain.
-# Every step after it took 20s on 2026-12-14 (through `factorium worker
-# exclusive`, factorium's load 898% at the start, 661% at the end).
+# and never under its floor of 600s, which holds here: ./gate.sh took 45s
+# on 2026-12-14 through `factorium worker gate`, Flux included, at factorium's
+# load 128% to 181% of the 18 cores.
 fast_limit = 600
 # Records a command rewrites whole: on a merge conflict take either side and
 # run it again.
