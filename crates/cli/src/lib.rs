@@ -75,15 +75,15 @@ fn fail(message: &str) -> ExitCode {
 /// its one JSON object on a line.
 fn command(command: Command, help: &Help) -> Result<String> {
     let answer = match command {
-        Command::Help { topic: None } => return Ok(help.manual()?),
+        Command::Help { topic: None } => return Ok(help.index()?),
         Command::Help { topic: Some(topic) } => return Ok(help.topic_help(&topic)?),
         Command::Init => init()?,
         Command::Doctor => doctor(&world::read()?),
         Command::Plan { rule, path, all } => {
-            plan(&world::read()?, rule.as_deref(), path, false, all)?
+            plan(&world::read()?, rule.as_deref(), path, false, all.all)?
         }
         Command::Clean { rule, path, all } => {
-            plan(&world::read()?, rule.as_deref(), path, true, all)?
+            plan(&world::read()?, rule.as_deref(), path, true, all.all)?
         }
         Command::Scan => {
             let world = world::read()?;
@@ -225,7 +225,7 @@ fn rule(world: &world::World, command: RuleCommand) -> Result<Value> {
             let rule = given(&rule, world)?;
             let (gist, rules) = gh::load(&world.places)?;
             let existing = rules.iter().find(|r| r.id == rule.id);
-            let plan = run::Run::new(world, false, all).rule(&rule)?;
+            let plan = run::Run::new(world, false, all.all).rule(&rule)?;
             Ok(json!({
                 "gist": gist.id,
                 "rule": rule_json(&rule),

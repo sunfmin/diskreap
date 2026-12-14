@@ -5,4 +5,4 @@ description: Frees disk space on a Mac by Rules kept in a private gist, deleting
 
 # diskreap
 
-Run `diskreap --help` and read all of it before anything else. It is the tool's own guide: what it needs, what to run first, how a Rule is written, and why a Rule is added only after the person agrees.
+Run `diskreap help all` and read all of it before anything else. It is the tool's own guide: what it needs, what to run first, how a Rule is written, and why a Rule is added only after the person agrees.
