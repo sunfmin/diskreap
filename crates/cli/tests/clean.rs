@@ -526,3 +526,36 @@ fn clean_reads_the_reviewed_paths_from_stdin() {
     assert!(!a.join("target").exists() && !c.join("target").exists());
     assert!(b.join("target/debug/x").exists());
 }
+
+/// A file of another user's (root's), linked into `dir` under `name`: the
+/// link is the same file, so it is owned by root as `/private/tmp` holds what
+/// another user made.
+fn theirs(dir: &std::path::Path, name: &str) -> std::path::PathBuf {
+    let link = dir.join(name);
+    std::fs::hard_link("/private/etc/hosts", &link).unwrap();
+    use std::os::unix::fs::MetadataExt;
+    assert_eq!(std::fs::symlink_metadata(&link).unwrap().uid(), 0);
+    link
+}
+
+#[test]
+fn in_shared_tmp_only_the_users_own_entries_go() {
+    let rule = json!({"id": "tide-xcode-tmp", "glob": "/tmp/tide-xcode-project.*", "min_age": "2h", "why": "t"});
+    let mut env = Env::with_rules(json!([rule]));
+    let mine = env.shared_tmp.join("tide-xcode-project.mine");
+    file(&mine.join("App.xcodeproj/project.pbxproj"), "x");
+    let other = theirs(&env.shared_tmp, "tide-xcode-project.other");
+    let mixed = env.shared_tmp.join("tide-xcode-project.mixed");
+    file(&mixed.join("a"), "x");
+    theirs(&mixed, "b");
+    env.later();
+    let check = env.run(&["rule", "check", &rule.to_string()]);
+    assert_eq!(check.code, 0, "{}", check.stdout);
+    assert_eq!(check.answer["plan"]["matched"], 3, "{}", check.stdout);
+    assert_eq!(check.answer["plan"]["holds"]["not_yours"], 2, "{}", check.stdout);
+    let clean = env.clean();
+    assert_eq!(clean.code, 0, "{}", clean.stdout);
+    assert!(!mine.exists());
+    assert!(other.exists() && mixed.join("b").exists());
+    assert!(env.shared_tmp.exists());
+}

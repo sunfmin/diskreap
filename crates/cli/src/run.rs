@@ -31,7 +31,7 @@ pub enum Event {
     Rule,
     /// scan found a large directory no Rule covers: `path`, `bytes`.
     Large,
-    /// scan grouped $TMPDIR's entries made by one program: `group`, `entries`, `bytes`.
+    /// scan grouped the temporary directories' entries made by one program: `group`, `glob`, `entries`, `bytes`.
     Tmpdir,
     /// scan found an Application Support directory no installed app resembles: `path`, `bytes`.
     Orphan,

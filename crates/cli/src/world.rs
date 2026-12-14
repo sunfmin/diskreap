@@ -36,10 +36,16 @@ pub fn read() -> Result<World> {
     // back. Only a debug build reads it; a release cannot be told the time.
     #[cfg(debug_assertions)]
     let now = std::env::var("DISKREAP_NOW").ok().and_then(|n| n.parse().ok()).unwrap_or(now);
-    Ok(World {
-        places: Places::new(&home.to_string_lossy(), &tmpdir.to_string_lossy()),
-        now,
-        uid: meta.uid(),
-        dev: meta.dev(),
-    })
+    let places = Places::new(&home.to_string_lossy(), &tmpdir.to_string_lossy());
+    // Tests stand a directory of their own in for /private/tmp, which every
+    // user shares. Only a debug build reads it.
+    #[cfg(debug_assertions)]
+    let places = match std::env::var_os("DISKREAP_SHARED_TMP") {
+        Some(dir) => {
+            let shared_tmp = std::fs::canonicalize(&dir)?.to_string_lossy().into_owned();
+            Places { shared_tmp, ..places }
+        }
+        None => places,
+    };
+    Ok(World { places, now, uid: meta.uid(), dev: meta.dev() })
 }

@@ -156,34 +156,44 @@ pub struct Rule {
 pub const KEYS: [&str; 7] =
     ["id", "glob", "marker", "min_age", "unless_running", "unless_installed", "why"];
 
-/// The places a glob's variables stand for, as absolute paths with no trailing
-/// `/`: the home directory, the temporary directory, and the user's own entry
-/// under `/var/folders` (the parent of the temporary directory).
+/// The real path of the temporary directory every user shares: `/tmp` is a
+/// symlink to it.
+pub const SHARED_TMP: &str = "/private/tmp";
+
+/// The places a glob's roots stand for, as absolute paths with no trailing
+/// `/`: the home directory, the temporary directory, the user's own entry
+/// under `/var/folders` (the parent of the temporary directory), and the
+/// temporary directory every user shares ([`SHARED_TMP`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Places {
     pub home: String,
     pub tmpdir: String,
     pub var_folder: String,
+    pub shared_tmp: String,
 }
 
-/// A place a glob starts at, written as its variable and a `/`.
+/// A place a glob starts at, written as its name and a `/`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Root {
     Home,
     Tmpdir,
     VarFolder,
+    /// `/tmp`, shared by every user: a glob there names one level of
+    /// entries, and only the user's own go.
+    SharedTmp,
 }
 
 impl Root {
     /// Every root, in the order the help names them.
-    pub const ALL: [Root; 3] = [Root::Home, Root::Tmpdir, Root::VarFolder];
+    pub const ALL: [Root; 4] = [Root::Home, Root::Tmpdir, Root::VarFolder, Root::SharedTmp];
 
-    /// The variable it is written as: `~`, `$TMPDIR` or `$VARFOLDER`.
+    /// The name it is written as: `~`, `$TMPDIR`, `$VARFOLDER` or `/tmp`.
     pub const fn name(self) -> &'static str {
         match self {
             Root::Home => "~",
             Root::Tmpdir => "$TMPDIR",
             Root::VarFolder => "$VARFOLDER",
+            Root::SharedTmp => "/tmp",
         }
     }
 
@@ -194,6 +204,9 @@ impl Root {
             Root::Tmpdir => "the temporary directory",
             Root::VarFolder => {
                 "your own entry under `/var/folders`: the temporary directory's parent when that is named `T`"
+            }
+            Root::SharedTmp => {
+                "the temporary directory every user shares, `/private/tmp`: one level of entries, no `**`, and only your own go"
             }
         }
     }
@@ -206,6 +219,7 @@ impl Places {
             Root::Home => &self.home,
             Root::Tmpdir => &self.tmpdir,
             Root::VarFolder => &self.var_folder,
+            Root::SharedTmp => &self.shared_tmp,
         }
     }
 
@@ -220,7 +234,7 @@ impl Places {
             Some((parent, "T")) if !parent.is_empty() => parent.to_string(),
             _ => tmpdir.clone(),
         };
-        Places { home, tmpdir, var_folder }
+        Places { home, tmpdir, var_folder, shared_tmp: SHARED_TMP.to_string() }
     }
 }
 
@@ -463,15 +477,20 @@ impl Glob {
 pub fn compile(glob: &str, places: &Places) -> Result<Glob, String> {
     let started = Root::ALL.into_iter().find_map(|root| {
         let rest = glob.strip_prefix(root.name())?.strip_prefix('/')?;
-        Some((places.of(root), rest))
+        Some((root, places.of(root), rest))
     });
-    let Some((root, rest)) = started else {
+    let Some((start, root, rest)) = started else {
         let roots: Vec<String> = Root::ALL.iter().map(|r| format!("`{}/`", r.name())).collect();
         return Err(format!(
             "the glob `{glob}` does not start at {}: start it at one of them",
             listed(&roots, "or")
         ));
     };
+    if start == Root::SharedTmp && (rest.contains('/') || rest.contains("**")) {
+        return Err(format!(
+            "the glob `{glob}` goes below `/tmp/`'s entries: a glob at `/tmp/` names one level of entries, with no `/` or `**` after it"
+        ));
+    }
     let mut base = root.to_string();
     let mut segments = Vec::new();
     for part in rest.split('/') {
@@ -596,13 +615,22 @@ fn depth(rest: &str) -> usize {
 }
 
 /// Why the floor keeps a path, whatever Rule matched it; `None` when the floor
-/// lets it be judged. The floor keeps every path outside the home directory
-/// and the user's own `/var/folders` entry, those two themselves and every
-/// directory directly in them, every directory directly in `~/Library`, and
-/// any path written with a `.` or `..` part.
+/// lets it be judged. The floor keeps every path outside the home directory,
+/// the user's own `/var/folders` entry and `/private/tmp`; those three
+/// themselves; every directory directly in the first two or in `~/Library`;
+/// and any path written with a `.` or `..` part. In `/private/tmp`, which
+/// every user shares, what is not the user's own is held by its owner, not
+/// by the floor.
 pub fn floor(path: &str, places: &Places) -> Option<&'static str> {
     if path.split('/').any(|p| p == "." || p == "..") {
         return Some("is written with `.` or `..`");
+    }
+    if let Some(rest) = below(&places.shared_tmp, path) {
+        return if rest.is_empty() {
+            Some("is /private/tmp, which every user shares")
+        } else {
+            None
+        };
     }
     if let Some(rest) = below(&places.var_folder, path) {
         return if depth(rest) < 2 {
@@ -612,7 +640,9 @@ pub fn floor(path: &str, places: &Places) -> Option<&'static str> {
         };
     }
     let Some(rest) = below(&places.home, path) else {
-        return Some("is outside the home directory and the user's /var/folders entry");
+        return Some(
+            "is outside the home directory, the user's /var/folders entry and /private/tmp",
+        );
     };
     if depth(rest) < 2 {
         return Some("is the home directory or a directory directly in it");

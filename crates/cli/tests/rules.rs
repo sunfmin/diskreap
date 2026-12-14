@@ -77,8 +77,10 @@ fn a_wrong_rule_is_refused_naming_every_fault() {
     {
         assert!(error.contains(fault), "{fault}: {error}");
     }
-    for glob in ["/etc/*", "~/*", "~/Library/*", "$TMPDIR", "~/a/../b"] {
-        let r = json!({"id": "x", "glob": glob, "why": "x"});
+    for glob in
+        ["/etc/*", "~/*", "~/Library/*", "$TMPDIR", "~/a/../b", "/tmp", "/tmp/**", "/tmp/**/x"]
+    {
+        let r = json!({"id": "x", "glob": glob, "marker": "m", "why": "x"});
         let out = env.run(&["rule", "check", &r.to_string()]);
         assert_eq!(out.code, 1, "{glob}: {}", out.stdout);
     }

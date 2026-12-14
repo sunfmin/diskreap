@@ -22,7 +22,8 @@ A Match goes only when nothing in it was changed or used (read: its access
 time, counted a day later) within the Rule's min_age, no
 process holds it open or works in it, its Rule's programs are not running and
 its apps not installed, and the floor lets it: never `~`, `~/Library` or what
-is directly in them, never outside `~` and your `/var/folders` entry, never a
+is directly in them, never outside `~`, your `/var/folders` entry and `/tmp`
+(`/private/tmp`, where only your own entries go), never `/tmp` itself, never a
 git repository or anything git tracks, never through a symlink or onto
 another volume, never another user's file
 ([ADR 0001](docs/adr/0001-safety-from-confirmed-rules-and-a-fixed-floor.md)).
@@ -62,8 +63,9 @@ Cargo.toml pins another Flux.
 `[package.metadata.flux]`, so a new pure crate opts in there. Terms are in [GLOSSARY.md](GLOSSARY.md), decisions
 in [docs/adr](docs/adr). Tests run the real binary with `gh`, `lsof`, `ps`
 and `mdfind` stood in for by `crates/cli/examples/standin.rs`; a debug build
-reads `DISKREAP_NOW` and `DISKREAP_LARGE` so tests can move the clock and
-shrink a gigabyte, and a release build reads neither.
+reads `DISKREAP_NOW`, `DISKREAP_LARGE` and `DISKREAP_SHARED_TMP` so tests can
+move the clock, shrink a gigabyte and stand a directory in for `/private/tmp`,
+and a release build reads none of them.
 
 ## Cutting a release
 
