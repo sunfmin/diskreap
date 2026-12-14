@@ -95,6 +95,8 @@ impl Env {
             .env("PATH", path)
             .env("DISKREAP_STANDIN", &self.state)
             .env("DISKREAP_SHARED_TMP", &self.shared_tmp)
+            // No app the host has installed: only those a test puts in ~/Applications.
+            .env("DISKREAP_APPLICATIONS", self.home.join("no-system-apps"))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
