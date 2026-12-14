@@ -2,16 +2,83 @@
   "suites": {
     "rust": {
       "prod_lines": 2459,
-      "test_lines": 1536,
+      "test_lines": 1543,
       "tests": 73,
       "failures": 0,
       "test_seconds": 3.613,
-      "covered_lines": 1557,
-      "uncovered_lines": 105
+      "covered_lines": 1569,
+      "uncovered_lines": 93
     }
   },
   "loosened": [],
-  "kept": [],
+  "kept": [
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::unless_running_holds_while_the_program_runs",
+      "hash": "edc68137a9647657",
+      "reason": "holds a Match while its program runs, then deletes it once it stops: the clean-deletes test's exact event list would change with a second rule in it"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::an_old_cargo_target_goes_and_its_project_stays",
+      "hash": "c4ac5a5fc602d2d9",
+      "reason": "the one test of plan then clean on a cargo target: plan deletes nothing, the events, the deleted path, freed bytes and a second clean finding nothing; the process test checks only what a held Match keeps"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::clean_deletes_as_it_finds_and_names_each_in_turn",
+      "hash": "05867b1df812b0fd",
+      "reason": "asserts the exact order of clean's events; any Match folded in from the symlink test changes that list"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::a_symlink_match_goes_alone_and_symlinks_inside_are_not_followed",
+      "hash": "1dc5b0f3876246d6",
+      "reason": "a Match that is a link, and links inside a Match, are not followed: the hidden-directories test checks markers under a different Rule"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::a_recent_change_anywhere_inside_holds_it",
+      "hash": "81ccb6f065173288",
+      "reason": "runs with the clock where the files were made, so they are recent; the read-lately test moves the clock forward, which would make this one's change old"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::a_file_read_lately_holds_it_though_nothing_changed",
+      "hash": "06eb2c4715afa69f",
+      "reason": "an access time alone holds a Match, under the cargo-target Rule; the hidden-directories test runs a node-modules Rule with a marker list and checks what goes"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::what_tools_installed_in_hidden_directories_is_not_a_match",
+      "hash": "6a2f09407cfae0dd",
+      "reason": "a walk of the whole home skips hidden tool installs and unmarked packages; the --path test checks one given path, a different route"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::clean_with_a_path_deletes_that_match_alone",
+      "hash": "fd0b3f4ba9acea0b",
+      "reason": "clean --path deletes the named Match and leaves another, answering paths and unmatched; the old-target test runs plan and clean without a path"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::a_glob_does_not_reach_through_a_symlinked_directory",
+      "hash": "7b376889a5c2a7fe",
+      "reason": "a walk does not follow a linked directory; folding it into the shared-walk test changes the exact match lists that test asserts per Rule"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::a_path_is_held_as_a_walk_would_hold_it",
+      "hash": "e4d8e8d1147367ef",
+      "reason": "a path given to clean --path is held as recent as a walk would hold it: the --path route, which the walk test does not take"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::a_repository_inside_holds_it",
+      "hash": "def714aedcbd80bb",
+      "reason": "a git repository inside a Match holds it, a hold of its own that the open-file test does not judge"
+    }
+  ],
   "kept_spans": [
     {
       "suite": "rust",
@@ -25,8 +92,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 105,
-      "test_seconds": 3.85
+      "uncovered_lines": 93,
+      "test_seconds": 3.768
     }
   }
 }

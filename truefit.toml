@@ -10,13 +10,13 @@ tests = "list=$(cargo nextest list --workspace --message-format oneline) && prin
 name = "one-json-object"
 says = "Each command prints one JSON object"
 source = "README.md:6"
-check = ["test clean_deletes_as_it_finds_and_names_each_in_turn, every_byte_count_is_a_number"]
+check = ["test clean_deletes_as_it_finds_and_names_each_in_turn, plan_names_the_largest_ten_or_all"]
 
 [[promise]]
 name = "match-goes-only-when-safe"
 says = "A Match goes only when nothing in it was changed or used"
 source = "README.md:20"
-check = ["test goes_only_when_old_enough, a_file_read_lately_holds_it_though_nothing_changed, an_open_file_holds_it, a_process_working_in_it_holds_it_and_a_similar_name_does_not, unless_running_holds_while_the_program_runs, unless_installed_holds_while_the_app_is_there, the_floor"]
+check = ["test goes_only_when_old_enough, a_file_read_lately_holds_it_though_nothing_changed, an_open_file_or_a_process_working_in_it_holds_it_and_a_similar_name_does_not, unless_running_holds_while_the_program_runs, unless_installed_holds_while_the_app_is_there, the_floor"]
 
 [[promise]]
 name = "fixed-floor"
