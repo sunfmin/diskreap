@@ -1,7 +1,8 @@
 #!/bin/sh
 # The release's own checks, run by ./gate.sh: the dry run refuses a desc that
 # says nothing of what diskreap does, naming the rule each breaks, and marks
-# the formula a tool for agents exactly when skills/diskreap/SKILL.md is there;
+# the formula a tool for agents exactly when skills/diskreap/SKILL.md is there,
+# with the skill's description, which must begin `Use when`, as its agent-when;
 # the cut commits the version, pushes its tag and waits for the release.
 # It runs packaging/release.sh in a tree of its own, with a stand-in cargo.
 set -eu
@@ -49,6 +50,30 @@ dry || fail "the dry run refused a tool with a skill"
     fail "the formula of a tool with a skill is not marked for agents first in its class"
 [ "$(grep -c '# audience: agent' "$tmp/out")" = 1 ] || fail "the formula is marked for agents more than once"
 ruby -c "$tmp/out" >/dev/null || fail "the marked formula is not Ruby"
+[ "$(sed -n 3p "$tmp/out")" = "  # agent-when: Use when the disk is full" ] ||
+    fail "the formula's third line is not the skill's description as its agent-when: $(sed -n 3p "$tmp/out")"
+
+# The description is read quoted, unquoted or folded, on one line.
+skill() {
+    printf -- '---\nname: diskreap\n%s\nmetadata: x\n---\nbody\n' "$1" >"$repo/skills/diskreap/SKILL.md"
+}
+for form in "description: \"Use when it's full\"" "description: 'Use when it''s full'" \
+    "description: >-
+  Use when
+  it's full" "description: |
+  Use when
+  it's full"; do
+    skill "$form"
+    dry || fail "the dry run refused the skill description '$form': $(cat "$tmp/out")"
+    [ "$(sed -n 3p "$tmp/out")" = "  # agent-when: Use when it's full" ] ||
+        fail "the description '$form' was read as: $(sed -n 3p "$tmp/out")"
+done
+
+# A skill whose description does not begin `Use when` is refused, by vet too.
+skill "description: Frees disk space. Use when the disk is full"
+dry && fail "the dry run took a skill description not beginning 'Use when'"
+grep -qF "does not begin with 'Use when'" "$tmp/out" || fail "the dry run refused the skill without naming the rule"
+PATH="$repo/bin:$PATH" "$repo/packaging/release.sh" vet >/dev/null 2>&1 && fail "vet took a skill description not beginning 'Use when'"
 
 # The cut, against a git origin of its own and a stand-in gh: $tmp/runs holds
 # what `gh run list` answers, a line a call, the last line again for every
