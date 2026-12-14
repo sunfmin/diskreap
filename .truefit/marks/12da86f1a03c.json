@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Instead a fixed floor in the code applies to every Rule: it never deletes `/`, `$HOME`, a git repository's root, anything git tracks, anything outside `$HOME` and the user's own `/private/var/folders` entry, anything not owned by the user, anything on another volume, or the target of a symlink.",
+  "source": "docs/adr/0001-safety-from-confirmed-rules-and-a-fixed-floor.md:3"
+}

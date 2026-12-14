@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Each command prints one JSON object; while it walks, every Match, deletion and finding is printed as it happens, one JSON object a line on stderr.",
+  "source": "README.md:6"
+}

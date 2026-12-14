@@ -23,7 +23,20 @@ cargo fmt --all --check
 # function of every Flux crate is checked, none trusted or ignored.
 ./verify.sh --gate
 
+# The release refuses a desc that says nothing of what diskreap does, and marks
+# the formula a tool for agents.
+packaging/release-test.sh
+
 cargo clippy --workspace --all-targets --quiet -- -D warnings
 
-# nextest holds each test to the limit .config/nextest.toml gives.
-cargo nextest run --workspace --cargo-quiet --status-level fail --final-status-level fail --show-progress none
+# The tests, run by slimfit in place of nextest: it holds the change to its
+# baseline (`slimfit help factorium`). nextest holds each test to the limit
+# .config/nextest.toml gives.
+slimfit check
+
+# The documents, each under its kind and within its budget.
+docfit check
+
+# Every tie truefit judges without the real system (`truefit check --help`):
+# each promise the README and the ADRs make, checked by its test.
+truefit check

@@ -94,6 +94,11 @@ impl Env {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
+        // Under a coverage run (slimfit check) the binary writes its profile
+        // where the run collects it, not into the working directory.
+        if let Some(profile) = std::env::var_os("LLVM_PROFILE_FILE") {
+            cmd.env("LLVM_PROFILE_FILE", profile);
+        }
         if let Some(now) = self.now {
             cmd.env("DISKREAP_NOW", now.to_string());
         }

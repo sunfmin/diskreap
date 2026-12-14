@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "`clean` first walked every Rule and deleted each Match the moment nothing held it, so space came back while the walk went on.",
+  "source": "docs/adr/0004-clean-deletes-only-reviewed-paths.md:3",
+  "why": "describes the tool, its history or its reasons: no behaviour a check could break"
+}

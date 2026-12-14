@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "No check in code can know every way a Rule over-reaches; reading the paths can catch what the checks miss.",
+  "source": "docs/adr/0004-clean-deletes-only-reviewed-paths.md:3",
+  "why": "describes the tool, its history or its reasons: no behaviour a check could break"
+}

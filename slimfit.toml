@@ -1,0 +1,13 @@
+# The tests slimfit runs in place of nextest (`slimfit help factorium`), by
+# its Rust preset; `slimfit init` measured them into .slimfit/baseline.json.
+[[suite]]
+name = "rust"
+preset = "rust"
+root = "."
+
+[check]
+# The mutants of everything since the base run at promotion, picked by a
+# second agent, none at a landing (`slimfit help factorium`).
+mutants_target = "origin/main"
+coverage_slack = 1
+growth_allowance = 50

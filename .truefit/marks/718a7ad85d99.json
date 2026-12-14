@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "macOS only, Apache-2.0 ([ADR 0002](docs/adr/0002-macos-only-and-pure-crates-checked-by-flux.md)).",
+  "source": "README.md:44",
+  "why": "describes the tool, its history or its reasons: no behaviour a check could break"
+}

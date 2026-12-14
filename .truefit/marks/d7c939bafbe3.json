@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A Rule names one kind of thing that may go (a file glob, a marker, a minimum age, programs and apps that hold it) and why; every Rule is one a person agreed to.",
+  "source": "README.md:4",
+  "why": "describes the tool, its history or its reasons: no behaviour a check could break"
+}

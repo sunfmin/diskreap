@@ -3,17 +3,25 @@
 # (.github/workflows/release.yml) and a human at a terminal run the same thing.
 #
 #   release.sh version          the version Cargo builds
-#   release.sh check <tag>      fail unless <tag> is v<version>
+#   release.sh check <tag>      fail unless <tag> is v<version> and vet passes
 #   release.sh build            both macOS binaries, Apple Silicon and Intel,
 #                               on rustup's stable toolchain
 #   release.sh package          what was built, checked, to
 #                               dist/diskreap-<version>-macos-<arch>.tar.gz, with
 #                               dist/SHA256SUMS and the formula dist/diskreap.rb
+#   release.sh vet              fail, naming each rule broken, unless the desc
+#                               says what diskreap does as Homebrew shows it
+#   release.sh dry-run          vet, then the formula on stdout, its sha256s
+#                               left as @SHA256@: builds and publishes nothing
 #   release.sh formula          the Homebrew formula for the archives in dist/
 #   release.sh release          what is in dist/ to this repository's release
 #                               v<version>, which the formula downloads from
 #   release.sh tap              dist/diskreap.rb to the tap, as Formula/diskreap.rb
 #   release.sh publish          release, then tap
+#   release.sh cut <vX.Y.Z>     what factorium's [cut] runs: Cargo.toml set to the
+#                               version and committed, its tag pushed, the
+#                               release workflow's run of it waited for (run
+#                               once more if it fails), the tap's formula checked
 #
 # A release by hand is `check`, `build`, `package`, `publish`, at the tag's
 # commit, from a shell where `gh` and `git` may write this repository and the
@@ -30,6 +38,10 @@ TAP=sunfmin/homebrew-tap
 ARCHES="arm64 x86_64"
 DIST=${DIST:-dist}
 TARGET_DIR=${CARGO_TARGET_DIR:-target}
+# The desc brew shows beside the name: the binary crate's description, its one
+# home. A tool made for agents holds its skill, and the formula says so.
+DESC=$(sed -n 's/^description = "\(.*\)"$/\1/p' crates/cli/Cargo.toml)
+SKILL=skills/$NAME/SKILL.md
 
 version() {
     cargo pkgid -p "$NAME" | sed 's/.*[#@]//'
@@ -48,7 +60,42 @@ archive() {
 }
 
 sha() {
-    shasum -a 256 "$1" | cut -d' ' -f1
+    if [ -n "${DRY:-}" ]; then
+        echo @SHA256@
+    else
+        shasum -a 256 "$1" | cut -d' ' -f1
+    fi
+}
+
+# Fails, naming each rule broken, unless the desc says what diskreap does: in
+# English, at most Homebrew's 80 characters, not starting with the name brew
+# shows beside it, not how it is built, no period at its end.
+vet() {
+    broken=''
+    rule() {
+        echo "release: crates/cli/Cargo.toml's description $1: $DESC" >&2
+        broken=yes
+    }
+    if [ -z "$DESC" ]; then
+        rule "is empty"
+    else
+        [ "${#DESC}" -le 80 ] || rule "is ${#DESC} characters, more than Homebrew's 80"
+        lower=$(echo "$DESC" | tr '[:upper:]' '[:lower:]')
+        case "$lower" in "$NAME"*) rule "starts with the tool's name, which brew shows beside it" ;; esac
+        case "$lower" in *binary* | *"parses a command"*) rule "says how the tool is built (\`binary\`, \`parses a command\`), not what it does" ;; esac
+        case "$DESC" in *.) rule "ends with a period" ;; esac
+    fi
+    [ -z "$broken" ] || {
+        echo "release: say in crates/cli/Cargo.toml's description what $NAME does, in English, at most 80 characters, not starting with its name, no period at its end" >&2
+        exit 1
+    }
+}
+
+# The formula's opening: its class line, then, for a tool made for agents (its
+# repository holds $SKILL), the line that marks it so.
+opening() {
+    echo "class Diskreap < Formula"
+    [ ! -f "$SKILL" ] || echo "  # audience: agent"
 }
 
 # Fails, naming the step to run first, unless every archive is in dist/.
@@ -71,6 +118,7 @@ check)
         echo "release: the tag $tag is not v$(version), the version in Cargo.toml: set the version there, or tag v$(version)" >&2
         exit 1
     fi
+    vet
     ;;
 build)
     # The toolchain's own bin goes first on PATH. A `cargo` that is ahead of
@@ -132,17 +180,25 @@ package)
         echo "$DIST/$(archive "$arch")"
     done
     (cd "$DIST" && for arch in $ARCHES; do shasum -a 256 "$(archive "$arch")"; done) > "$DIST/SHA256SUMS"
+    vet
     "$0" formula > "$DIST/$NAME.rb"
     ruby -c "$DIST/$NAME.rb" >/dev/null
     echo "$DIST/SHA256SUMS"
     echo "$DIST/$NAME.rb"
     ;;
+vet)
+    vet
+    ;;
+dry-run)
+    vet
+    DRY=yes "$0" formula
+    ;;
 formula)
-    packaged
+    [ -n "${DRY:-}" ] || packaged
     base=https://github.com/$REPO/releases/download/v$(version)
     cat <<FORMULA
-class Diskreap < Formula
-  desc "Agent CLI that frees disk space by Rules kept in a private gist, safely"
+$(opening)
+  desc "$DESC"
   homepage "https://github.com/$REPO"
   version "$(version)"
   license "Apache-2.0"
@@ -229,12 +285,71 @@ tap)
         git -C "$tap" push --quiet origin HEAD
     fi
     ;;
+cut)
+    # The version, as factorium's [cut] names it: Cargo.toml set to it and
+    # committed, its tag pushed, which the release workflow builds, releases
+    # and taps; then the tap's formula is checked to be that version.
+    # factorium tags the commit left checked out, the one tagged here.
+    tag=${2:?usage: release.sh cut <vX.Y.Z>}
+    version=${tag#v}
+    vet
+    if [ "$(version)" != "$version" ]; then
+        sed -i '' "s/^version = \".*\"$/version = \"$version\"/" Cargo.toml
+        cargo update --workspace --offline --quiet
+        # Dated as its parent, so a cut run again from the same base makes
+        # the same commit, and finds its tag on it.
+        date=$(git log -1 --format=%cI)
+        GIT_AUTHOR_DATE=$date GIT_COMMITTER_DATE=$date git commit --quiet -m "$NAME $version" Cargo.toml Cargo.lock
+    fi
+    "$0" check "$tag"
+    head=$(git rev-parse HEAD)
+    # An annotated tag's peeled line (^{}) comes after it: the last line is the commit.
+    there=$(git ls-remote origin "refs/tags/$tag" "refs/tags/$tag^{}" | tail -n1 | cut -f1)
+    if [ -z "$there" ]; then
+        git push --quiet origin "$head:refs/tags/$tag"
+    elif [ "$there" != "$head" ]; then
+        echo "release: origin's $tag is on $there, not HEAD ($head): take it away (git push origin :refs/tags/$tag) and cut again" >&2
+        exit 1
+    fi
+    # The workflow's run for the tag, run once more if it failed.
+    limit=${RELEASE_WAIT_LIMIT:-1200} start=$(date +%s) rerun='' run=''
+    while :; do
+        state=$(gh run list -R "$REPO" --workflow release.yml --branch "$tag" --event push --limit 1 \
+            --json databaseId,status,conclusion --jq '.[0] | "\(.databaseId) \(.status) \(.conclusion)"') || state=
+        run=${state%% *}
+        case "$state" in
+        *" completed success") break ;;
+        *" completed "*)
+            if [ -z "$rerun" ]; then
+                echo "release: run $run of $tag ended ${state##* }; running it again" >&2
+                gh run rerun "$run" -R "$REPO" --failed
+                rerun=yes
+            else
+                gh run view "$run" -R "$REPO" --log-failed >&2 || true
+                echo "release: run $run of $tag ended ${state##* } twice: gh run view $run -R $REPO" >&2
+                exit 1
+            fi
+            ;;
+        esac
+        if [ $(($(date +%s) - start)) -ge "$limit" ]; then
+            echo "release: the release workflow's run of $tag${run:+ ($run)} is not done after ${limit}s: gh run list -R $REPO --workflow release.yml" >&2
+            exit 1
+        fi
+        sleep "${RELEASE_POLL:-15}"
+    done
+    tapped=$(gh api "repos/$TAP/contents/Formula/$NAME.rb" --jq .content | base64 -d | sed -n 's/^  version "\(.*\)"$/\1/p')
+    if [ "$tapped" != "$version" ]; then
+        echo "release: the tap's Formula/$NAME.rb is version '$tapped', not $version, after run $run: packaging/release.sh build, package, then tap" >&2
+        exit 1
+    fi
+    echo "release: $NAME $version is released and in the tap"
+    ;;
 publish)
     "$0" release
     "$0" tap
     ;;
 *)
-    sed -n '2,24p' "$0" >&2
+    sed -n '2,31p' "$0" >&2
     exit 2
     ;;
 esac

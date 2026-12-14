@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A Match goes only when nothing in it was changed or used (read: its access time, counted a day later) within the Rule's min_age, no process holds it open or works in it, its Rule's programs are not running and its apps not installed, and the floor lets it: never `~`, `~/Library` or what is directly in them, never outside `~` and your `/var/folders` entry, never a git repository or anything git tracks, never through a symlink or onto another volume, never another user's file ([ADR 0001](docs/adr/0001-safety-from-confirmed-rules-and-a-fixed-floor.md)).",
+  "source": "README.md:20"
+}
