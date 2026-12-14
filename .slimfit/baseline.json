@@ -127,6 +127,16 @@
       "reason": "asserts summary's counts, bytes, holds and the largest ten exactly; the CLI process test only runs summary on its way to a clean"
     }
   ],
+  "kept_files": [
+    {
+      "suite": "rust",
+      "file": "crates/rules/src/lib.rs",
+      "prod_lines": 576,
+      "commits_90d": 5,
+      "commits_total": 5,
+      "reason": "the pure crate behind every effect: a Rule read and written, its glob compiled and matched, the floor and where a walk goes, each behind a function the effect crate calls with plain values and Flux checks; its five commits in 90 days each added a feature (a /tmp/ root, marker lists, hidden directories, help quoted from Root and AgeUnit, a Flux bump), none spread across it"
+    }
+  ],
   "kept_spans": [
     {
       "suite": "rust",
