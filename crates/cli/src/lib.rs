@@ -256,6 +256,9 @@ fn rule(world: &world::World, command: RuleCommand) -> Result<Value> {
             if min_age.is_none() && why.is_none() {
                 bail!("rule set changes nothing without --min-age or --why: give one");
             }
+            if why.as_deref().is_some_and(|w| w.trim().is_empty()) {
+                bail!("--why is empty: say why what the Rule matches is safe to delete");
+            }
             let (gist, mut rules) = gh::load(&world.places)?;
             let known = ids(&rules);
             let rule = rules
@@ -267,9 +270,6 @@ fn rule(world: &world::World, command: RuleCommand) -> Result<Value> {
                 rule.min_age = parse_age(&age).map_err(|e| anyhow!(e))?;
             }
             if let Some(why) = why {
-                if why.trim().is_empty() {
-                    bail!("--why is empty: say why what the Rule matches is safe to delete");
-                }
                 rule.why = why;
             }
             let after = rule.clone();
@@ -347,4 +347,23 @@ fn doctor(world: &world::World) -> Value {
             .map(|root| (root.name().to_string(), json!(world.places.of(root))))
             .collect::<serde_json::Map<_, _>>(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use diskreap_rules::Places;
+
+    use super::*;
+
+    /// A world no command may read the gist of: every place is made up.
+    fn nowhere() -> world::World {
+        world::World { places: Places::new("/nowhere", "/nowhere/T"), now: 0, uid: 0, dev: 0 }
+    }
+
+    #[test]
+    fn rule_set_refuses_an_empty_why_before_it_reads_the_gist() {
+        let set = RuleCommand::Set { id: "x".into(), min_age: None, why: Some(" ".into()) };
+        let error = rule(&nowhere(), set).unwrap_err().to_string();
+        assert!(error.starts_with("--why is empty"), "{error}");
+    }
 }
