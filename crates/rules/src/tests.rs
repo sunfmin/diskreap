@@ -61,7 +61,13 @@ fn every_fault_is_named_at_once() {
 #[test]
 fn globs_that_reach_the_floor_are_refused() {
     for glob in [
-        "/tmp/x",
+        "/etc/x",
+        "/tmp",
+        "/tmp/",
+        "/tmp/**",
+        "/tmp/**/x",
+        "/tmp/a/x*",
+        "/private/tmp/x",
         "~/*",
         "~/Developments",
         "~/Library/*",
@@ -83,6 +89,8 @@ fn globs_that_reach_the_floor_are_refused() {
         "~/Library/Application Support/Type4Me",
         "$TMPDIR/bk-*",
         "$VARFOLDER/X/com.google.Chrome.code_sign_clone/*",
+        "/tmp/tide-xcode-project.*",
+        "/tmp/x",
     ] {
         assert!(compile(glob, &places()).is_ok(), "{glob}");
     }
@@ -101,6 +109,10 @@ fn globs_match_paths() {
     assert!(!path_matches(&g, "/var/folders/ab/cd/T/bk-1-tests"));
     let g = compile("~/Library/Caches/go-build", &places()).unwrap();
     assert!(path_matches(&g, "/Users/me/Library/Caches/go-build"));
+    let g = compile("/tmp/tide-xcode-project.*", &places()).unwrap();
+    assert_eq!(g.base, "/private/tmp");
+    assert!(path_matches(&g, "/private/tmp/tide-xcode-project.Ab12"));
+    assert!(!path_matches(&g, "/tmp/tide-xcode-project.Ab12"));
 }
 
 #[test]
@@ -118,10 +130,17 @@ fn the_floor() {
         "/var/folders/ab/cd/T",
         "/var/folders/ab/other/T/x",
         "/Users/me/a/../b",
+        "/private/tmp",
+        "/tmp/x",
     ] {
         assert!(floor(kept, &p).is_some(), "{kept}");
     }
-    for judged in ["/Users/me/a/b", "/Users/me/Library/Caches/x", "/var/folders/ab/cd/T/bk-1"] {
+    for judged in [
+        "/Users/me/a/b",
+        "/Users/me/Library/Caches/x",
+        "/var/folders/ab/cd/T/bk-1",
+        "/private/tmp/tide-xcode-project.Ab12",
+    ] {
         assert_eq!(floor(judged, &p), None, "{judged}");
     }
 }
@@ -216,8 +235,10 @@ fn a_marker_is_one_file_or_a_list_of_which_one_must_be_there() {
 fn every_root_starts_a_glob_at_its_place() {
     let p = places();
     for root in Root::ALL {
-        let g = compile(&format!("{}/a/b/x*", root.name()), &p).unwrap();
-        assert_eq!(g.base, format!("{}/a/b", p.of(root)));
+        // `/tmp/` holds one level of entries; the others any depth.
+        let below = if root == Root::SharedTmp { "" } else { "/a/b" };
+        let g = compile(&format!("{}{below}/x*", root.name()), &p).unwrap();
+        assert_eq!(g.base, format!("{}{below}", p.of(root)));
         let fault = compile("/a/b/x*", &p).unwrap_err();
         assert!(fault.contains(&format!("`{}/`", root.name())), "{fault}");
     }

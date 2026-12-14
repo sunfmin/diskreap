@@ -42,3 +42,23 @@ fn scan_reports_large_tmpdir_groups_and_orphans_it_does_not_cover() {
     assert!(env.home.join("media/videos/a.mov").exists());
     assert!(env.home.join("dev/a/target/covered").exists());
 }
+
+#[test]
+fn scan_groups_the_users_own_entries_of_shared_tmp() {
+    let env = Env::with_rules(json!([]));
+    for suffix in ["Xy7Qa2b", "pQ4rS8t"] {
+        file(&env.shared_tmp.join(format!("tide-xcode-project.{suffix}/f")), "x");
+    }
+    // Another user's entry (root's file, linked in) is not this user's to reap.
+    std::fs::hard_link("/private/etc/hosts", env.shared_tmp.join("theirs-1")).unwrap();
+    file(&env.tmpdir.join("go-build12345/f"), "x");
+    let scan = env.run(&["scan"]);
+    assert_eq!(scan.code, 0, "{}", scan.stdout);
+    let groups = scan.answer["tmpdir"].as_array().unwrap();
+    let globs: Vec<&str> = groups.iter().map(|g| g["glob"].as_str().unwrap()).collect();
+    assert_eq!(globs.len(), 2, "{groups:?}");
+    assert!(globs.contains(&"$TMPDIR/go-build*"), "{globs:?}");
+    let shared = groups.iter().find(|g| g["glob"] == "/tmp/tide-xcode-project*").unwrap();
+    assert_eq!(shared["group"], "tide-xcode-project");
+    assert_eq!(shared["entries"], 2);
+}

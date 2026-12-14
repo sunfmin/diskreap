@@ -14,6 +14,8 @@ pub struct Env {
     pub home: PathBuf,
     pub tmpdir: PathBuf,
     pub var_folder: PathBuf,
+    /// What stands in for /private/tmp, which every user shares.
+    pub shared_tmp: PathBuf,
     bin: PathBuf,
     state: PathBuf,
     pub now: Option<i64>,
@@ -42,7 +44,8 @@ impl Env {
         let var_folder = root.join("var");
         let tmpdir = var_folder.join("T");
         let bin = root.join("bin");
-        for d in [&home, &tmpdir, &bin] {
+        let shared_tmp = root.join("tmp");
+        for d in [&home, &tmpdir, &bin, &shared_tmp] {
             std::fs::create_dir_all(d).unwrap();
         }
         for name in ["gh", "lsof", "ps", "mdfind"] {
@@ -50,7 +53,7 @@ impl Env {
         }
         let state = root.join("standin.json");
         std::fs::write(&state, "{}").unwrap();
-        Env { _dir: dir, home, tmpdir, var_folder, bin, state, now: None, large: None }
+        Env { _dir: dir, home, tmpdir, var_folder, shared_tmp, bin, state, now: None, large: None }
     }
 
     /// An Env whose gist holds these Rules.
@@ -91,6 +94,7 @@ impl Env {
             .env("TMPDIR", &self.tmpdir)
             .env("PATH", path)
             .env("DISKREAP_STANDIN", &self.state)
+            .env("DISKREAP_SHARED_TMP", &self.shared_tmp)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());

@@ -54,6 +54,18 @@ fn every_hold_is_named() {
 }
 
 #[test]
+fn a_shared_tmp_entry_of_another_user_is_held() {
+    let f = Facts { path: "/private/tmp/tide-xcode-project.Ab12".into(), ..facts() };
+    assert_eq!(judge(&f, day(), NOW, &places()), Verdict::Delete);
+    let theirs = Facts { foreign: true, ..f };
+    assert_eq!(judge(&theirs, day(), NOW, &places()), Verdict::Hold(vec![Hold::Foreign]));
+    let itself = Facts { path: "/private/tmp".into(), ..facts() };
+    assert!(
+        matches!(judge(&itself, day(), NOW, &places()), Verdict::Hold(h) if matches!(h[0], Hold::Floor(_)))
+    );
+}
+
+#[test]
 fn a_change_in_the_future_is_recent() {
     let f = Facts { newest: NOW + 1000, ..facts() };
     assert!(matches!(judge(&f, day(), NOW, &places()), Verdict::Hold(_)));

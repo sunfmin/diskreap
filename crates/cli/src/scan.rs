@@ -114,31 +114,39 @@ fn sizes(dir: &Path, covered: &Covered, large: &mut Vec<(String, u64)>) -> u64 {
     total
 }
 
-/// The temporary directory's entries, grouped by what made them, largest first.
+/// The temporary directory's entries, and the user's own in the one every
+/// user shares, grouped by where they are and what made them, largest first.
 fn tmpdir(covered: &Covered) -> Vec<Value> {
     let world = covered.world;
-    let mut groups: BTreeMap<String, (u64, u64)> = BTreeMap::new();
-    for entry in std::fs::read_dir(&world.places.tmpdir).into_iter().flatten().flatten() {
-        let path = entry.path();
-        let text = path.to_string_lossy();
-        if covered.covers(&text) {
-            continue;
+    // By glob: one group a Rule could be written for.
+    let mut groups: BTreeMap<String, (String, u64, u64)> = BTreeMap::new();
+    for root in [Root::Tmpdir, Root::SharedTmp] {
+        for entry in std::fs::read_dir(world.places.of(root)).into_iter().flatten().flatten() {
+            let path = entry.path();
+            let text = path.to_string_lossy();
+            let mine = std::fs::symlink_metadata(&path).is_ok_and(|m| m.uid() == world.uid);
+            if !mine || covered.covers(&text) {
+                continue;
+            }
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let bytes = walk::tree(&path, world.uid, world.dev, None).bytes;
+            let prefix = group(&name).to_string();
+            let glob = format!("{}/{prefix}*", root.name());
+            let g = groups.entry(glob).or_insert((prefix, 0, 0));
+            g.1 += 1;
+            g.2 = g.2.saturating_add(bytes);
         }
-        let name = entry.file_name().to_string_lossy().into_owned();
-        let bytes = walk::tree(&path, world.uid, world.dev, None).bytes;
-        let g = groups.entry(group(&name).to_string()).or_default();
-        g.0 += 1;
-        g.1 = g.1.saturating_add(bytes);
     }
-    let mut out: Vec<(String, u64, u64)> =
-        groups.into_iter().map(|(k, (n, b))| (k, n, b)).collect();
-    out.sort_by_key(|g| std::cmp::Reverse(g.2));
+    let mut out: Vec<(String, (String, u64, u64))> = groups.into_iter().collect();
+    out.sort_by_key(|g| std::cmp::Reverse(g.1.2));
     out.into_iter()
         .take(SHOWN)
-        .map(|(prefix, entries, bytes)| {
-            let v = json!({"group": prefix, "glob": format!("{}/{prefix}*", Root::Tmpdir.name()), "entries": entries, "bytes": bytes});
-            event(Event::Tmpdir, json!({"group": prefix, "entries": entries, "bytes": bytes}));
-            v
+        .map(|(glob, (prefix, entries, bytes))| {
+            event(
+                Event::Tmpdir,
+                json!({"group": prefix, "glob": glob, "entries": entries, "bytes": bytes}),
+            );
+            json!({"group": prefix, "glob": glob, "entries": entries, "bytes": bytes})
         })
         .collect()
 }

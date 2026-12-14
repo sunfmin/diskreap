@@ -31,7 +31,7 @@ const DELETES: &str = "Run by a person, or an agent a person asked to free space
 ///
 /// **What a run does**: each Rule's glob is walked. A Match goes only when every check passes:
 ///
-/// - The floor: never `/`, `~`, `~/Library` or anything directly in either; never outside `~` and your own `/var/folders` entry; never a git repository or anything git tracks; never through a symlink or onto another volume; never another user's file. No Rule can change the floor.
+/// - The floor: never `/`, `~`, `~/Library` or anything directly in either; never outside `~`, your own `/var/folders` entry and `/tmp` (`/private/tmp`), nor `/tmp` itself; never a git repository or anything git tracks; never through a symlink or onto another volume; never another user's file. No Rule can change the floor.
 /// - Nothing anywhere in it was changed or used within the Rule's `min_age` (default `{const:MIN_AGE}`): a file's last use is the newest of its writes and its access time, a read counting as `{const:READ_LAG}` later than the access time says (macOS moves it at most daily); where no access time can be read, the writes alone.
 /// - No process holds a file in it open or works in it (`lsof`).
 /// - None of the Rule's `unless_running` programs runs, and none of its `unless_installed` apps is installed.
@@ -173,13 +173,13 @@ pub enum Command {
     },
     /// Find large directories no Rule covers, deleting nothing.
     ///
-    /// **When**: to find what to write the next Rule for. What it finds becomes a Rule only after a person agrees. **Reads** everything under `~` (not looking into what a Rule covers, nor other volumes), `$TMPDIR`, `~/Library/Application Support`, the apps installed and the programs running. **Writes** nothing. Walking `~` can take minutes.
+    /// **When**: to find what to write the next Rule for. What it finds becomes a Rule only after a person agrees. **Reads** everything under `~` (not looking into what a Rule covers, nor other volumes), `$TMPDIR`, your own entries of `/tmp`, `~/Library/Application Support`, the apps installed and the programs running. **Writes** nothing. Walking `~` can take minutes.
     ///
     /// **Answers**:
     ///
     /// - `gist`: the gist's id.
     /// - `large`: up to {const:SHOWN} directories of {const:LARGE} or more with no child that large, largest first: `path`, `bytes`.
-    /// - `tmpdir`: `$TMPDIR`'s entries grouped by what made them (`bk-catalog-10096-0` and `bk-catalog-11062-12` are both `bk-catalog`), largest first: `group`, `glob`, `entries`, `bytes`.
+    /// - `tmpdir`: `$TMPDIR`'s entries, and your own of `/tmp`, grouped by where they are and what made them (`bk-catalog-10096-0` and `bk-catalog-11062-12` are both `bk-catalog`), largest first: `group`, `glob`, `entries`, `bytes`.
     /// - `orphans`: Application Support directories of {const:ORPHAN_MIN} or more that no installed app's name or bundle id resembles: `path`, `bytes`, `why`, and `rule`, a draft to complete and check.
     /// - `seconds`: how long it took.
     /// - `next`: what to do with the findings.
@@ -317,6 +317,7 @@ pub struct WritingARule;
 /// ```jsonl
 /// {"id":"bk-tmp","glob":"$TMPDIR/bk-*","min_age":"1d","why":"bizkernel tests leave their working directories here; nothing reads them after the test ends"}
 /// {"id":"go-build-tmp","glob":"$TMPDIR/go-build*","min_age":"1d","why":"go test and go build leave their work directories here"}
+/// {"id":"tide-xcode-tmp","glob":"/tmp/tide-xcode-project.*","min_age":"2h","why":"tide-xcode's tests make a scratch Xcode project here each run and leave it; only your own entries of /tmp go"}
 /// {"id":"chrome-code-sign-clone","glob":"$VARFOLDER/X/com.google.Chrome.code_sign_clone/*","min_age":"1d","unless_running":["Google Chrome"],"why":"Chrome clones its app bundle on each launch and makes a new one the next time it starts"}
 /// {"id":"xcode-derived-data","glob":"~/Library/Developer/Xcode/DerivedData/*","min_age":"1d","why":"Xcode builds it again"}
 /// {"id":"go-build-cache","glob":"~/Library/Caches/go-build","min_age":"1d","why":"the Go build cache; go fills it again"}
