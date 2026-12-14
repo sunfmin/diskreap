@@ -12,6 +12,17 @@
   },
   "loosened": [],
   "kept": [],
+  "kept_spans": [
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/gh.rs",
+      "start": 26,
+      "end": 30,
+      "function": "gh (closure)",
+      "hash": "2b777550a03d734e",
+      "reason": "runs only when the host has no gh program: the spawn fails only against the real PATH, which a fast in-process test cannot take gh off without racing every other test; the tests that could spawn diskreap with no gh on PATH are process spawns, not fast"
+    }
+  ],
   "measured": {
     "rust": {
       "uncovered_lines": 105,
