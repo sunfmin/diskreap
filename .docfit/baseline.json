@@ -3,8 +3,5 @@
     "pointers": [
       "package.json"
     ]
-  },
-  "docs/adr/0005-help-assembled-where-each-fact-lives.md": {
-    "paragraph": 690
   }
 }
