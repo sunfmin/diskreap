@@ -173,9 +173,10 @@ fn every_example_rule_is_one_rule_check_takes() {
     }
 }
 
-/// The glob roots and age units the help names are the ones the code reads.
+/// The glob roots, age units and sizes the help names are the ones the code
+/// reads, each size in the unit that holds it whole.
 #[test]
-fn the_manual_names_every_root_and_age_unit() {
+fn the_manual_names_every_root_age_unit_and_size() {
     use diskreap_rules::{AgeUnit, Root};
     let manual = diskreap::manual().manual().unwrap();
     for root in Root::ALL {
@@ -188,6 +189,9 @@ fn the_manual_names_every_root_and_age_unit() {
             "{}",
             unit.name()
         );
+    }
+    for size in ["directories of 1 GiB or more", "directories of 10 MiB or more"] {
+        assert!(manual.contains(size), "{size}");
     }
 }
 

@@ -1,0 +1,25 @@
+{
+  "tip": "bf7c556b7fb29c9b002ac7f42929e457088910cc",
+  "from": "872c133f222ffb0e44e9737c3c0a1e43ac9c365b",
+  "pool": 4,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/cli/src/system.rs:117:5: replace app_dirs -> Vec<PathBuf> with vec![]",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/system.rs:134:5: replace system_app_dirs -> Vec<PathBuf> with vec![]",
+        "outcome": "survived"
+      },
+      {
+        "name": "crates/cli/src/lib.rs:219:5: replace rule -> Result<Value> with Ok(Default::default())",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/system.rs:117:5: replace app_dirs -> Vec<PathBuf> with vec![Default::default()]",
+        "outcome": "killed"
+      }
+    ]
+  }
+}

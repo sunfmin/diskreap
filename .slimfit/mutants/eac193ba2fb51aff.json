@@ -1,0 +1,57 @@
+{
+  "tree": "bf7c556b7fb29c9b002ac7f42929e457088910cc+17ba72e53509af25",
+  "picker": "codex:01a2763d-954c-74a1-a1f4-0ed943e0e8e3:default",
+  "author": "claude-code:fbe70d87-89ea-5673-b39a-ab03ee769c1c:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/cli/src/system.rs:134:5: replace system_app_dirs -> Vec<PathBuf> with vec![Default::default()]",
+        "why": "A single empty path keeps the directory list indexable and lets home-installed apps still be found, so the tests may miss losing every system app directory.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/gh.rs:37:70: replace || with && in gh",
+        "why": "The merged init test checks gist creation and rediscovery, so it may miss a gh error that matches just one of the diagnostic alternatives.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/run.rs:50:5: replace seconds -> f64 with -1.0",
+        "why": "The merged plan test checks counts, bytes, and the note, so a negative elapsed time could pass.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/cli.rs:360:14: replace match guard n >= 1 << 30 with false in manual",
+        "why": "The merged help test compares command help with sections from the same generated manual, so both can agree while omitting GiB formatting.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/rules/src/lib.rs:114:13: replace > with >= in parse_age",
+        "why": "The merged age test covers ordinary values and an oversized input, leaving the exact maximum age untested.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/cli/tests/clean.rs:59: a_target_with_no_marker_is_not_a_match",
+      "crates/cli/tests/clean.rs:102: an_open_file_holds_it",
+      "crates/cli/tests/clean.rs:115: a_process_working_in_it_holds_it_and_a_similar_name_does_not",
+      "crates/cli/tests/clean.rs:154: a_file_forced_into_git_inside_an_ignored_dir_holds_it",
+      "crates/cli/tests/clean.rs:238: any_depth_does_not_go_into_library_or_trash",
+      "crates/cli/tests/clean.rs:347: every_byte_count_is_a_number",
+      "crates/cli/tests/help.rs:71: each_command_answers_its_own_section",
+      "crates/cli/tests/help.rs:96: the_manual_names_only_commands_there_are",
+      "crates/cli/tests/help.rs:183: the_manual_names_every_root_and_age_unit",
+      "crates/cli/tests/rules.rs:8: init_makes_one_private_gist_and_then_finds_it",
+      "crates/cli/tests/rules.rs:155: the_gist_found_once_is_remembered_and_looked_for_again_when_gone",
+      "crates/judge/src/tests.rs:31: an_old_unused_match_goes",
+      "crates/rules/src/tests.rs:250: every_age_unit_reads_and_writes_back"
+    ]
+  },
+  "added_lines": 18
+}

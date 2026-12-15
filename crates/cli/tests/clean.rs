@@ -267,8 +267,15 @@ fn unless_installed_holds_while_the_app_is_there() {
     let clean = env.clean();
     assert_eq!(clean.answer["rules"]["orphan-warp"]["holds"]["installed"], 1);
     assert!(data.exists());
-    // Gone from ~/Applications, but Spotlight still finds its bundle id.
+    assert!(clean.answer["seconds"].as_f64().unwrap() >= 0.0, "{}", clean.answer);
+    // Gone from ~/Applications, but in a folder of its own among the host's.
     std::fs::remove_dir_all(env.home.join("Applications/Warp.app")).unwrap();
+    let system = env.home.join("no-system-apps/Warp/Warp.app");
+    std::fs::create_dir_all(&system).unwrap();
+    env.clean();
+    assert!(data.exists());
+    // Gone from there too, but Spotlight still finds its bundle id.
+    std::fs::remove_dir_all(&system).unwrap();
     env.set("bundles", json!(["dev.warp.Warp-Stable"]));
     env.clean();
     assert!(data.exists());

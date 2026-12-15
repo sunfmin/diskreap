@@ -26,6 +26,8 @@ fn ages_read_and_write_back() {
         assert_eq!(age_text(age), text);
     }
     assert_eq!(age_text(parse_age("14d").unwrap()), "2w");
+    // Ten years, MAX_AGE, is the longest a Rule may wait.
+    assert_eq!(parse_age("3650d").unwrap().secs(), MAX_AGE);
     for unit in AgeUnit::ALL {
         let text = format!("3{}", unit.letter());
         let age = parse_age(&text).unwrap();
@@ -34,7 +36,9 @@ fn ages_read_and_write_back() {
         let fault = parse_age("1y").unwrap_err();
         assert!(fault.contains(unit.letter()) && fault.contains(unit.name()), "{fault}");
     }
-    for bad in ["", "d", "1", "1y", "-1d", "0d", "1.5d", "999999w", "99999999999999999999d"] {
+    for bad in
+        ["", "d", "1", "1y", "-1d", "0d", "1.5d", "3651d", "999999w", "99999999999999999999d"]
+    {
         assert!(parse_age(bad).is_err(), "{bad}");
     }
 }
