@@ -1,0 +1,50 @@
+{
+  "tree": "0e5437c9bf740ccc7d0bacc26f0aa59e8df36fe1+d1fba762150c532c",
+  "picker": "codex:01a28087-8f88-7fb2-a168-80a932bca213:default",
+  "author": "claude-code:7c983688-a6e6-521b-a7ea-b670526cb9b6:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/cli/src/gh.rs:95:5: replace the_gist -> Result<String> with Ok(\"xyzzy\".into())",
+        "why": "The new test calls one_gist directly, and the clean fixtures may still serve the same rules when asked for the wrong gist ID.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/system.rs:204:5: replace free -> Result<u64> with Ok(1)",
+        "why": "The parser test checks the exact byte count through df_free, while the merged clean test checks holds and filesystem outcomes without asserting reported free space.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/cli/src/run.rs:318:8: delete ! in rules",
+        "why": "The new failure test checks the lane directly, leaving the top-level response vulnerable to a flipped condition that the successful clean fixture may miss.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/lib.rs:48:19: replace match guard !e.use_stderr() with true in main",
+        "why": "The merged help test exercises valid help invocations, which still pass if argument errors are incorrectly sent down the help output path.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/system.rs:55:35: replace > with >= in Open::fresh",
+        "why": "The merged clean fixture exercises which paths are held, while this mutation changes behavior only at the exact freshness cutoff.",
+        "outcome": "survived",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/cli/tests/clean.rs:109: an_open_file_or_a_process_working_in_it_holds_it_and_a_similar_name_does_not",
+      "crates/cli/tests/clean.rs:132: git_tracked_output_stays_and_ignored_output_goes",
+      "crates/cli/tests/help.rs:42: help_answers_the_index_and_help_all_the_whole_manual",
+      "crates/cli/tests/help.rs:73: each_command_answers_its_own_section_and_the_manual_names_no_other",
+      "crates/rules/src/tests.rs:262: a_blank_why_is_refused",
+      "crates/rules/src/tests.rs:269: a_min_age_that_is_not_text_is_refused"
+    ]
+  },
+  "added_lines": 30
+}

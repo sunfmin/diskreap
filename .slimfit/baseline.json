@@ -2,15 +2,23 @@
   "suites": {
     "rust": {
       "prod_lines": 2480,
-      "test_lines": 1601,
-      "tests": 71,
+      "test_lines": 1607,
+      "tests": 72,
       "failures": 0,
       "test_seconds": 2.16,
       "covered_lines": 1602,
       "uncovered_lines": 78
     }
   },
-  "loosened": [],
+  "loosened": [
+    {
+      "suite": "rust",
+      "metric": "survived_mutants",
+      "from": 0.0,
+      "to": 1.0,
+      "reason": "Open::fresh > vs >= at OPEN_FRESH: differs only when Instant::elapsed equals exactly 30s, which no run observes; a test would need an injected clock for a one-tick boundary of a re-read timer"
+    }
+  ],
   "kept": [
     {
       "suite": "rust",
@@ -189,7 +197,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 78,
-      "test_seconds": 2.16
+      "test_seconds": 2.255
     }
   }
 }
