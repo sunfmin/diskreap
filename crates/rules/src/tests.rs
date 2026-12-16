@@ -259,18 +259,17 @@ fn every_root_starts_a_glob_at_its_place() {
 }
 
 #[test]
-fn a_blank_why_is_refused() {
-    let faults = rule(json!({"id": "bk", "glob": "$TMPDIR/bk-*", "why": " "})).unwrap_err();
-    assert_eq!(faults.len(), 1, "{faults:?}");
-    assert!(faults[0].contains("the Rule `bk` says no `why`"), "{faults:?}");
-}
-
-#[test]
-fn a_min_age_that_is_not_text_is_refused() {
-    let faults =
-        rule(json!({"id": "bk", "glob": "$TMPDIR/bk-*", "min_age": 3, "why": "w"})).unwrap_err();
-    assert_eq!(faults.len(), 1, "{faults:?}");
-    assert!(faults[0].contains("the min_age `3`: write it as text like `1d`"), "{faults:?}");
+fn a_blank_why_or_a_min_age_that_is_not_text_is_refused_alone() {
+    for (said, fault) in [
+        (json!({"why": " "}), "the Rule `bk` says no `why`"),
+        (json!({"min_age": 3, "why": "w"}), "the min_age `3`: write it as text like `1d`"),
+    ] {
+        let mut value = json!({"id": "bk", "glob": "$TMPDIR/bk-*"});
+        value.as_object_mut().unwrap().extend(said.as_object().unwrap().clone());
+        let faults = rule(value).unwrap_err();
+        assert_eq!(faults.len(), 1, "{fault}: {faults:?}");
+        assert!(faults[0].contains(fault), "{fault}: {faults:?}");
+    }
 }
 
 #[test]

@@ -3,9 +3,9 @@
     "rust": {
       "prod_lines": 2480,
       "test_lines": 1601,
-      "tests": 72,
+      "tests": 71,
       "failures": 0,
-      "test_seconds": 2.319,
+      "test_seconds": 2.16,
       "covered_lines": 1602,
       "uncovered_lines": 78
     }
@@ -173,7 +173,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 78,
-      "test_seconds": 2.352
+      "test_seconds": 2.16
     }
   }
 }
