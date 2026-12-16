@@ -234,4 +234,11 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn free_asks_df_of_the_paths_volume_and_names_a_path_df_cannot_read() {
+        assert_eq!(free("/").unwrap() % 1024, 0, "df -k says whole kibibytes");
+        let missing = "/no/such/diskreap/volume";
+        assert!(free(missing).unwrap_err().to_string().contains(missing));
+    }
 }
