@@ -279,3 +279,11 @@ fn a_list_that_is_not_json_is_refused() {
     assert_eq!(faults.len(), 1, "{faults:?}");
     assert!(faults[0].starts_with(&format!("the Rule list in the gist's {FILE} is not JSON")));
 }
+
+#[test]
+fn a_rule_that_is_not_an_object_is_refused() {
+    let faults = rule(json!("bk")).unwrap_err();
+    assert_eq!(faults.len(), 1, "{faults:?}");
+    assert!(faults[0].starts_with("a Rule is a JSON object with the keys id, "), "{faults:?}");
+    assert!(faults[0].ends_with("got `\"bk\"`"), "{faults:?}");
+}
