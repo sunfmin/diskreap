@@ -287,3 +287,11 @@ fn a_rule_that_is_not_an_object_is_refused() {
     assert!(faults[0].starts_with("a Rule is a JSON object with the keys id, "), "{faults:?}");
     assert!(faults[0].ends_with("got `\"bk\"`"), "{faults:?}");
 }
+
+#[test]
+fn two_rules_of_one_id_are_refused() {
+    let r = rule(json!({"id": "bk", "glob": "$TMPDIR/bk-*", "why": "w"})).unwrap();
+    let list = list_text(&[r.clone(), r]);
+    let faults = parse_list(&list, &places()).unwrap_err();
+    assert_eq!(faults, ["two Rules have the id `bk`: rename one in the gist"]);
+}
