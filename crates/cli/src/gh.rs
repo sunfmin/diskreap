@@ -92,8 +92,12 @@ pub fn open() -> Result<Gist> {
 
 /// The one gist that holds the Rule list, looked for among all of yours.
 fn the_gist() -> Result<String> {
-    let ids = find()?;
-    match ids.as_slice() {
+    one_gist(&find()?)
+}
+
+/// The id among those found, when there is exactly one.
+fn one_gist(ids: &[String]) -> Result<String> {
+    match ids {
         [id] => Ok(id.clone()),
         [] => bail!("no gist of yours holds {FILE}: run `diskreap init` to make it"),
         _ => bail!(
@@ -161,4 +165,18 @@ pub fn save(gist: &Gist, rules: &[Rule]) -> Result<()> {
 /// Whether gh is installed and logged in, as `doctor` reports it.
 pub fn status() -> Result<(), String> {
     gh(&["auth", "status"], None).map(|_| ()).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_gist_is_the_list_and_none_or_several_are_named() {
+        assert_eq!(one_gist(&["a".into()]).unwrap(), "a");
+        let none = one_gist(&[]).unwrap_err().to_string();
+        assert!(none.starts_with("no gist of yours holds"), "{none}");
+        let several = one_gist(&["a".into(), "b".into()]).unwrap_err().to_string();
+        assert!(several.starts_with(&format!("several gists hold {FILE} (a, b): ")), "{several}");
+    }
 }

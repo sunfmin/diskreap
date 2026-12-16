@@ -38,22 +38,6 @@ fn the_manual_is_whole() {
     }
 }
 
-#[test]
-fn help_answers_the_index_and_help_all_the_whole_manual() {
-    let env = Env::new();
-    let out = env.run(&["--help"]);
-    assert_eq!(out.code, 0);
-    assert_eq!(out.stdout, diskreap::manual().index().unwrap());
-    assert!(out.stdout.starts_with("# `diskreap`\n"), "{}", out.stdout);
-    let help = env.run(&["help"]);
-    assert_eq!(help.code, 0);
-    assert_eq!(help.stdout, out.stdout);
-    let all = env.run(&["help", "all"]);
-    assert_eq!(all.code, 0);
-    assert_eq!(all.stdout, diskreap::manual().manual().unwrap());
-    assert!(all.stdout.starts_with("# `diskreap`\n"), "{}", all.stdout);
-}
-
 /// The text with every heading's level dropped: a command's own help heads
 /// its sections from `##`, the whole manual one level under where it places
 /// the command.
@@ -67,12 +51,24 @@ fn levelled(text: &str) -> String {
         .join("\n")
 }
 
-/// Each command's `--help` and `-h` answer its section of the manual, and
-/// every `diskreap <command>` the manual names is one of them.
+/// `--help` and `help` answer the index, `help all` the whole manual; each
+/// command's `--help` and `-h` answer its section of it, and every
+/// `diskreap <command>` the manual names is one of them.
 #[test]
-fn each_command_answers_its_own_section_and_the_manual_names_no_other() {
+fn help_answers_the_index_help_all_the_manual_and_each_command_its_section() {
     let env = Env::new();
-    let manual = env.run(&["help", "all"]).stdout;
+    let out = env.run(&["--help"]);
+    assert_eq!(out.code, 0);
+    assert_eq!(out.stdout, diskreap::manual().index().unwrap());
+    assert!(out.stdout.starts_with("# `diskreap`\n"), "{}", out.stdout);
+    let help = env.run(&["help"]);
+    assert_eq!(help.code, 0);
+    assert_eq!(help.stdout, out.stdout);
+    let all = env.run(&["help", "all"]);
+    assert_eq!(all.code, 0);
+    assert_eq!(all.stdout, diskreap::manual().manual().unwrap());
+    assert!(all.stdout.starts_with("# `diskreap`\n"), "{}", all.stdout);
+    let manual = all.stdout;
     let commands = commands();
     for command in &commands {
         for flag in ["--help", "-h"] {

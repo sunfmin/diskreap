@@ -106,7 +106,7 @@ fn a_file_read_lately_holds_it_though_nothing_changed() {
 }
 
 #[test]
-fn an_open_file_or_a_process_working_in_it_holds_it_and_a_similar_name_does_not() {
+fn an_open_file_a_process_or_git_tracking_holds_it_and_a_similar_name_or_ignored_output_does_not() {
     let mut env = Env::with_rules(json!([cargo_target_rule()]));
     let a = env.home.join("dev/a");
     let b = env.home.join("dev/b");
@@ -120,17 +120,6 @@ fn an_open_file_or_a_process_working_in_it_holds_it_and_a_similar_name_does_not(
     // A process works in a/target; another holds `b/target2`, which is not in
     // b/target; a third has c/target/debug/server open.
     env.set("open", json!([a.join("target"), b.join("target2/y"), c.join("target/debug/server")]));
-    env.later();
-    let clean = env.clean();
-    assert_eq!(clean.answer["rules"]["cargo-target"]["holds"]["in_use"], 2, "{}", clean.stdout);
-    assert!(a.join("target").exists(), "a process working in it holds it");
-    assert!(!b.join("target").exists(), "a similar name does not hold it");
-    assert!(c.join("target/debug/server").exists(), "an open file holds it");
-}
-
-#[test]
-fn git_tracked_output_stays_and_ignored_output_goes() {
-    let mut env = Env::with_rules(json!([cargo_target_rule()]));
     let tracked = env.home.join("dev/tracked");
     let ignored = env.home.join("dev/ignored");
     let forced = env.home.join("dev/forced");
@@ -152,11 +141,12 @@ fn git_tracked_output_stays_and_ignored_output_goes() {
     }
     env.later();
     let clean = env.clean();
-    assert_eq!(
-        clean.answer["rules"]["cargo-target"]["holds"]["git_tracked"], 2,
-        "{}",
-        clean.stdout
-    );
+    let holds = &clean.answer["rules"]["cargo-target"]["holds"];
+    assert_eq!(holds["in_use"], 2, "{}", clean.stdout);
+    assert_eq!(holds["git_tracked"], 2, "{}", clean.stdout);
+    assert!(a.join("target").exists(), "a process working in it holds it");
+    assert!(!b.join("target").exists(), "a similar name does not hold it");
+    assert!(c.join("target/debug/server").exists(), "an open file holds it");
     assert!(tracked.join("target/out").exists(), "tracked output stays");
     assert!(forced.join("target/out").exists(), "a file forced into git holds its ignored dir");
     assert!(!ignored.join("target").exists(), "ignored output goes");

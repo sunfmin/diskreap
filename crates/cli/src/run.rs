@@ -79,6 +79,31 @@ struct Lane<'r> {
     failed: Vec<Value>,
 }
 
+impl Lane<'_> {
+    /// Counts a Match's deletion, or keeps its failure and says it in `said`;
+    /// the event that tells it.
+    fn deleted(
+        &mut self,
+        path: &str,
+        bytes: u64,
+        outcome: std::io::Result<()>,
+        said: &mut Value,
+    ) -> Event {
+        match outcome {
+            Ok(()) => {
+                self.deleted = self.deleted.saturating_add(1);
+                self.deleted_bytes = self.deleted_bytes.saturating_add(bytes);
+                Event::Deleted
+            }
+            Err(e) => {
+                self.failed.push(json!({"path": path, "error": e.to_string()}));
+                said["error"] = json!(e.to_string());
+                Event::Failed
+            }
+        }
+    }
+}
+
 impl<'a> Run<'a> {
     pub fn new(world: &'a World, delete: bool, all: bool) -> Run<'a> {
         Run {
@@ -198,18 +223,7 @@ impl<'a> Run<'a> {
             let mut happened = Event::Match;
             // A walk cut short found a Hold; it never deletes, whatever the Verdict.
             if delete && one.verdict == Verdict::Delete && tree.complete {
-                match walk::delete(&path) {
-                    Ok(()) => {
-                        lane.deleted = lane.deleted.saturating_add(1);
-                        lane.deleted_bytes = lane.deleted_bytes.saturating_add(tree.bytes);
-                        happened = Event::Deleted;
-                    }
-                    Err(e) => {
-                        lane.failed.push(json!({"path": text, "error": e.to_string()}));
-                        happened = Event::Failed;
-                        said["error"] = json!(e.to_string());
-                    }
-                }
+                happened = lane.deleted(&text, tree.bytes, walk::delete(&path), &mut said);
             }
             event(happened, said);
             lane.judged.push(one);
@@ -312,4 +326,42 @@ pub fn rules(
     }
     answer["seconds"] = json!(seconds(start));
     Ok(answer)
+}
+
+#[cfg(test)]
+mod tests {
+    use diskreap_rules::{Places, parse_rule};
+
+    use super::*;
+
+    #[test]
+    fn a_failed_deletion_is_kept_and_said_and_counts_nothing() {
+        let rule = parse_rule(
+            &json!({"id": "bk", "glob": "$TMPDIR/bk-*", "why": "w"}),
+            &Places::new("/h", "/v/T"),
+        )
+        .unwrap();
+        let mut lane = Lane {
+            rule: &rule,
+            glob: Err(String::new()),
+            running: Vec::new(),
+            installed: Vec::new(),
+            cutoff: 0,
+            judged: Vec::new(),
+            deleted: 0,
+            deleted_bytes: 0,
+            failed: Vec::new(),
+        };
+        let mut said = json!({});
+        let denied = std::io::Error::from(std::io::ErrorKind::PermissionDenied);
+        let happened = lane.deleted("/v/T/bk-1", 7, Err(denied), &mut said);
+        assert!(matches!(happened, Event::Failed));
+        let error = std::io::Error::from(std::io::ErrorKind::PermissionDenied).to_string();
+        assert_eq!(lane.failed, [json!({"path": "/v/T/bk-1", "error": error})]);
+        assert_eq!(said, json!({"error": error}));
+        assert_eq!((lane.deleted, lane.deleted_bytes), (0, 0));
+        let happened = lane.deleted("/v/T/bk-2", 7, Ok(()), &mut json!({}));
+        assert!(matches!(happened, Event::Deleted));
+        assert_eq!((lane.deleted, lane.deleted_bytes), (1, 7));
+    }
 }

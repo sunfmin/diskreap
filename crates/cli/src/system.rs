@@ -202,6 +202,11 @@ impl Apps {
 /// The bytes free on the volume of `path`.
 pub fn free(path: &str) -> Result<u64> {
     let (_, out) = run("df", &["-k", "-P", path])?;
+    df_free(&out, path)
+}
+
+/// The bytes free that `df -k -P <path>` says, as `out`.
+fn df_free(out: &str, path: &str) -> Result<u64> {
     out.lines()
         .nth(1)
         .and_then(|l| l.split_whitespace().nth(3))
@@ -210,4 +215,23 @@ pub fn free(path: &str) -> Result<u64> {
         .ok_or_else(|| {
             anyhow!("df did not say the free space of {path}: check that `df -k -P {path}` runs")
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn free_is_dfs_available_kibibytes_and_a_df_that_says_none_is_named() {
+        let out = "Filesystem 1024-blocks Used Available Capacity Mounted on\n\
+                   /dev/disk3s5 971350180 800000000 171350180 83% /System/Volumes/Data\n";
+        assert_eq!(df_free(out, "/h").unwrap(), 171_350_180 * 1024);
+        for said in ["", "Filesystem 1024-blocks Used Available\n/dev/x 1 2 lots 0%\n"] {
+            let error = df_free(said, "/h").unwrap_err().to_string();
+            assert_eq!(
+                error, "df did not say the free space of /h: check that `df -k -P /h` runs",
+                "{said:?}"
+            );
+        }
+    }
 }

@@ -16,13 +16,13 @@ check = ["test clean_deletes_as_it_finds_and_names_each_in_turn, plan_names_the_
 name = "match-goes-only-when-safe"
 says = "A Match goes only when nothing in it was changed or used"
 source = "README.md:21"
-check = ["test goes_only_when_old_enough, a_file_read_lately_holds_it_though_nothing_changed, an_open_file_or_a_process_working_in_it_holds_it_and_a_similar_name_does_not, unless_running_holds_while_the_program_runs, unless_installed_holds_while_the_app_is_there, the_floor"]
+check = ["test goes_only_when_old_enough, a_file_read_lately_holds_it_though_nothing_changed, an_open_file_a_process_or_git_tracking_holds_it_and_a_similar_name_or_ignored_output_does_not, unless_running_holds_while_the_program_runs, unless_installed_holds_while_the_app_is_there, the_floor"]
 
 [[promise]]
 name = "fixed-floor"
 says = "a fixed floor in the code applies to every Rule"
 source = "docs/adr/0001-safety-from-confirmed-rules-and-a-fixed-floor.md:3"
-check = ["test the_floor, floor_keeps_shallow_paths, a_path_through_a_symlink_or_dots_is_refused, git_tracked_output_stays_and_ignored_output_goes, globs_that_reach_the_floor_are_refused, a_glob_does_not_reach_through_a_symlinked_directory"]
+check = ["test the_floor, floor_keeps_shallow_paths, a_path_through_a_symlink_or_dots_is_refused, an_open_file_a_process_or_git_tracking_holds_it_and_a_similar_name_or_ignored_output_does_not, globs_that_reach_the_floor_are_refused, a_glob_does_not_reach_through_a_symlinked_directory"]
 
 [[promise]]
 name = "deletes-only-on-verdict"
