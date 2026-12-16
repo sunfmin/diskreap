@@ -165,6 +165,14 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "walk is deep: four functions (matches, at, tree, delete) hide finding Matches on several threads, sharing one walk among Rules of a base, never following a symlink or leaving the volume, reading a tree's size, owners and newest change with an early stop, and deleting what APFS leaves behind; its six commits in 90 days were features behind that same interface (hidden directories, marker lists, /tmp/, --path)"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/scan.rs",
+      "prod_lines": 176,
+      "commits_90d": 5,
+      "commits_total": 5,
+      "reason": "scan is deep: one function, scan, hides three surveys (large directories no Rule covers, the temporary directories' entries grouped by what made them, Application Support no installed app resembles) and their events; its five commits in 90 days were features and words behind that one call"
     }
   ],
   "kept_spans": [
