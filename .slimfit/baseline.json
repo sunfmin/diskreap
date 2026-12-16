@@ -1,13 +1,13 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 2464,
-      "test_lines": 1536,
-      "tests": 69,
+      "prod_lines": 2480,
+      "test_lines": 1605,
+      "tests": 73,
       "failures": 0,
-      "test_seconds": 2.331,
-      "covered_lines": 1571,
-      "uncovered_lines": 93
+      "test_seconds": 2.319,
+      "covered_lines": 1602,
+      "uncovered_lines": 78
     }
   },
   "loosened": [],
@@ -125,6 +125,12 @@
       "test": "diskreap-judge::tests::a_summary_counts_and_names_the_largest",
       "hash": "3419c34c49f94611",
       "reason": "asserts summary's counts, bytes, holds and the largest ten exactly; the CLI process test only runs summary on its way to a clean"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::a_target_with_no_marker_or_in_library_or_trash_is_not_a_match",
+      "hash": "08dc432ef8228924",
+      "reason": "Its other_test, a_glob_does_not_reach_through_a_symlinked_directory, makes a real Match under ~/elsewhere that a clean deletes, while this test asserts nothing matches: one setup would change what the other checks; and its marker, Library and Trash assertions map to none there"
     }
   ],
   "kept_files": [
@@ -166,8 +172,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 95,
-      "test_seconds": 2.594
+      "uncovered_lines": 78,
+      "test_seconds": 2.319
     }
   }
 }
