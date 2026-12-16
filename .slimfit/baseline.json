@@ -157,6 +157,14 @@
       "commits_90d": 7,
       "commits_total": 7,
       "reason": "Run is deep: new, rule and rules hide the shared walk on several threads, reading lsof, ps and the apps once, judging each Match by the pure judge and deleting it as found; its seven commits in 90 days were features of the run (--path, reviewed paths, events, a shared walk), each behind that same small interface"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/walk.rs",
+      "prod_lines": 231,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "walk is deep: four functions (matches, at, tree, delete) hide finding Matches on several threads, sharing one walk among Rules of a base, never following a symlink or leaving the volume, reading a tree's size, owners and newest change with an early stop, and deleting what APFS leaves behind; its six commits in 90 days were features behind that same interface (hidden directories, marker lists, /tmp/, --path)"
     }
   ],
   "kept_spans": [
