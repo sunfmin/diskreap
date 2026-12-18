@@ -361,6 +361,17 @@ mod tests {
     }
 
     #[test]
+    fn rule_add_answers_broken_json_with_a_valid_rule() {
+        let world = nowhere();
+        let add = RuleCommand::Add { rule: "{".into() };
+        let error = rule(&world, add).unwrap_err().to_string();
+        assert!(error.starts_with("the Rule is not JSON"), "{error}");
+        let (_, example) = error.split_once("give it like '").unwrap();
+        let value = serde_json::from_str(example.strip_suffix('\'').unwrap()).unwrap();
+        parse_rule(&value, &world.places).unwrap();
+    }
+
+    #[test]
     fn rule_set_refuses_an_empty_why_before_it_reads_the_gist() {
         let set = RuleCommand::Set { id: "x".into(), min_age: None, why: Some(" ".into()) };
         let error = rule(&nowhere(), set).unwrap_err().to_string();
