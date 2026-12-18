@@ -362,23 +362,32 @@ fn rules_searching_from_the_same_place_share_a_walk_and_each_finds_its_own() {
 }
 
 #[test]
-fn clean_with_a_path_deletes_that_match_alone() {
+fn clean_deletes_only_the_paths_given_by_argument_or_stdin() {
     let mut env = Env::with_rules(json!([cargo_target_rule()]));
-    let [a, b] = ["a", "b"].map(|n| env.home.join("dev").join(n));
-    for p in [&a, &b] {
+    let [a, b, c, d] = ["a", "b", "c", "d"].map(|n| env.home.join("dev").join(n));
+    for p in [&a, &b, &c, &d] {
         file(&p.join("Cargo.toml"), "");
         file(&p.join("target/debug/x"), "built");
     }
     env.later();
+
     let target = a.join("target");
-    let clean = env.run(&["clean", "--path", target.to_str().unwrap()]);
-    assert_eq!(clean.code, 0, "{}", clean.stdout);
-    assert_eq!(clean.answer["matched"], 1);
-    assert_eq!(clean.answer["deleted"], 1);
-    assert_eq!(clean.answer["paths"], serde_json::json!([target]));
-    assert_eq!(clean.answer["unmatched"], serde_json::json!([]));
-    assert!(!target.exists());
-    assert!(b.join("target/debug/x").exists(), "another Match stays");
+    let arg = env.run(&["clean", "--path", target.to_str().unwrap()]);
+    assert_eq!(arg.code, 0, "--path failed: {}", arg.stdout);
+    assert_eq!(arg.answer["matched"], 1, "--path matches one target");
+    assert_eq!(arg.answer["deleted"], 1, "--path deletes one target");
+    assert_eq!(arg.answer["paths"], json!([target]), "--path reports the reviewed target");
+    assert_eq!(arg.answer["unmatched"], json!([]), "--path leaves no unmatched paths");
+    assert!(!target.exists(), "--path deletes a");
+    assert!(b.join("target/debug/x").exists(), "--path leaves b");
+
+    let list = format!("{}\n\n{}\n", c.join("target").display(), d.join("target").display());
+    let stdin = env.run_in(&["clean", "--path", "-"], Some(&list));
+    assert_eq!(stdin.code, 0, "stdin failed: {}", stdin.stdout);
+    assert_eq!(stdin.answer["deleted"], 2, "stdin deletes both reviewed targets");
+    assert!(!c.join("target").exists(), "stdin deletes c before the blank line");
+    assert!(!d.join("target").exists(), "stdin deletes d after the blank line");
+    assert!(b.join("target/debug/x").exists(), "stdin leaves b");
 }
 
 #[test]
@@ -476,24 +485,6 @@ fn clean_with_no_paths_deletes_nothing_and_says_how() {
     assert_ne!(clean.code, 0, "{}", clean.stdout);
     assert!(clean.answer["error"].as_str().unwrap().contains("diskreap plan --all"));
     assert!(proj.join("target/debug/x").exists());
-}
-
-#[test]
-fn clean_reads_the_reviewed_paths_from_stdin() {
-    let mut env = Env::with_rules(json!([cargo_target_rule()]));
-    let [a, b, c] = ["a", "b", "c"].map(|n| env.home.join("dev").join(n));
-    for p in [&a, &b, &c] {
-        file(&p.join("Cargo.toml"), "");
-        file(&p.join("target/debug/x"), "built");
-    }
-    env.later();
-    // The review kept b: only a and c are handed to clean.
-    let list = format!("{}\n\n{}\n", a.join("target").display(), c.join("target").display());
-    let clean = env.run_in(&["clean", "--path", "-"], Some(&list));
-    assert_eq!(clean.code, 0, "{}", clean.stdout);
-    assert_eq!(clean.answer["deleted"], 2);
-    assert!(!a.join("target").exists() && !c.join("target").exists());
-    assert!(b.join("target/debug/x").exists());
 }
 
 /// A file of another user's (root's), linked into `dir` under `name`: the

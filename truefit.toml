@@ -52,4 +52,4 @@ check = ["test clean_with_no_paths_deletes_nothing_and_says_how"]
 name = "clean-reads-only-given-paths"
 says = "`clean` reads only the paths it is given"
 source = "docs/adr/0004-clean-deletes-only-reviewed-paths.md:7"
-check = ["test clean_with_a_path_deletes_that_match_alone, clean_reads_the_reviewed_paths_from_stdin"]
+check = ["test clean_deletes_only_the_paths_given_by_argument_or_stdin"]
