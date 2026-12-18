@@ -1,5 +1,5 @@
-//! The gist the Rule list is kept in, reached through `gh`: the only place
-//! that builds a `gh` command line.
+//! [`init`] finds or creates the private gist. [`load`] checks its Rule list.
+//! [`save`] refuses a write if the gist changed since that read.
 
 use std::io::Write;
 use std::path::PathBuf;
@@ -12,8 +12,8 @@ use serde_json::{Value, json};
 /// The gist as read: its id, the version it was at, and the Rule list's text.
 pub struct Gist {
     pub id: String,
-    pub version: String,
-    pub text: String,
+    version: String,
+    text: String,
 }
 
 fn gh(args: &[&str], input: Option<&str>) -> Result<String> {
@@ -47,7 +47,7 @@ fn gh(args: &[&str], input: Option<&str>) -> Result<String> {
 /// The ids of the user's gists that hold the Rule list: among the hundred
 /// updated last, and only when none is there among all of them, since
 /// listing every page takes seconds.
-pub fn find() -> Result<Vec<String>> {
+fn find() -> Result<Vec<String>> {
     let jq = format!(".[] | select(.files[\"{FILE}\"]) | .id");
     let ids = |out: String| -> Vec<String> {
         out.lines().map(str::trim).filter(|l| !l.is_empty()).map(String::from).collect()
@@ -65,7 +65,7 @@ pub fn find() -> Result<Vec<String>> {
 pub const CACHE: &str = ".config/diskreap/gist";
 
 /// [`CACHE`] in this home directory.
-pub fn cache() -> Option<PathBuf> {
+fn cache() -> Option<PathBuf> {
     std::env::var_os("HOME").map(|h| PathBuf::from(h).join(CACHE))
 }
 
@@ -78,21 +78,17 @@ fn remember(id: &str) {
 
 /// The gist holding the Rule list, as it is now: the one the cache names
 /// when it still holds the list, or else the one found among your gists.
-pub fn open() -> Result<Gist> {
+fn open() -> Result<Gist> {
     let cached = cache().and_then(|p| std::fs::read_to_string(p).ok());
     if let Some(id) = cached.as_deref().map(str::trim).filter(|id| !id.is_empty())
         && let Ok(gist) = read(id)
     {
         return Ok(gist);
     }
-    let gist = read(&the_gist()?)?;
+    let id = one_gist(&find()?)?;
+    let gist = read(&id)?;
     remember(&gist.id);
     Ok(gist)
-}
-
-/// The one gist that holds the Rule list, looked for among all of yours.
-fn the_gist() -> Result<String> {
-    one_gist(&find()?)
 }
 
 /// The id among those found, when there is exactly one.
@@ -126,8 +122,24 @@ impl Gist {
     }
 }
 
+/// Find or create the Rule list without requiring the existing Rules to be valid.
+pub fn init() -> Result<Value> {
+    let (id, created, count) = match open() {
+        Ok(gist) => {
+            let count = serde_json::from_str::<Value>(&gist.text)
+                .ok()
+                .and_then(|v| v["rules"].as_array().map(Vec::len));
+            (gist.id, false, count)
+        }
+        Err(_) if find()?.is_empty() => (create()?, true, Some(0)),
+        Err(e) => return Err(e),
+    };
+    let cache = cache().map(|p| p.to_string_lossy().into_owned());
+    Ok(json!({"gist": id, "created": created, "rules": count, "file": FILE, "cache": cache}))
+}
+
 /// Makes the gist, private, with an empty Rule list; its id.
-pub fn create() -> Result<String> {
+fn create() -> Result<String> {
     let body = json!({
         "description": GIST_DESCRIPTION,
         "public": false,
