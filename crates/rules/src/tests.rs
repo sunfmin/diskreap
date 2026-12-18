@@ -259,10 +259,18 @@ fn every_root_starts_a_glob_at_its_place() {
 }
 
 #[test]
-fn a_blank_why_or_a_min_age_that_is_not_text_is_refused_alone() {
+fn a_rule_names_the_fault_in_each_invalid_field() {
     for (said, fault) in [
         (json!({"why": " "}), "the Rule `bk` says no `why`"),
         (json!({"min_age": 3, "why": "w"}), "the min_age `3`: write it as text like `1d`"),
+        (
+            json!({"unless_running": ["cargo", " "], "why": "w"}),
+            r#"the Rule `bk` has `" "` in `unless_running`"#,
+        ),
+        (
+            json!({"unless_installed": [42], "why": "w"}),
+            "the Rule `bk` has `42` in `unless_installed`",
+        ),
     ] {
         let mut value = json!({"id": "bk", "glob": "$TMPDIR/bk-*"});
         value.as_object_mut().unwrap().extend(said.as_object().unwrap().clone());
