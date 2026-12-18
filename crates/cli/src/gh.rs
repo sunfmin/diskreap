@@ -107,17 +107,23 @@ fn one_gist(ids: &[String]) -> Result<String> {
     }
 }
 
-pub fn read(id: &str) -> Result<Gist> {
+fn read(id: &str) -> Result<Gist> {
     let out = gh(&["api", &format!("/gists/{id}")], None)?;
-    let value: Value = serde_json::from_str(&out).map_err(|e| {
-        anyhow!("gh answered the gist {id} with what is not JSON ({e}): run it again")
-    })?;
-    let text = value["files"][FILE]["content"]
-        .as_str()
-        .ok_or_else(|| anyhow!("the gist {id} has no {FILE}: run `diskreap init` again"))?
-        .to_string();
-    let version = value["history"][0]["version"].as_str().unwrap_or_default().to_string();
-    Ok(Gist { id: id.to_string(), version, text })
+    Gist::parse(id, &out)
+}
+
+impl Gist {
+    fn parse(id: &str, response: &str) -> Result<Self> {
+        let value: Value = serde_json::from_str(response).map_err(|e| {
+            anyhow!("gh answered the gist {id} with what is not JSON ({e}): run it again")
+        })?;
+        let text = value["files"][FILE]["content"]
+            .as_str()
+            .ok_or_else(|| anyhow!("the gist {id} has no {FILE}: run `diskreap init` again"))?
+            .to_string();
+        let version = value["history"][0]["version"].as_str().unwrap_or_default().to_string();
+        Ok(Self { id: id.to_string(), version, text })
+    }
 }
 
 /// Makes the gist, private, with an empty Rule list; its id.
@@ -170,6 +176,14 @@ pub fn status() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_broken_gh_reply_names_the_gist_and_suggests_retrying() {
+        let Err(error) = Gist::parse("g1", "{") else { panic!("accepted a broken reply") };
+        let fault = error.to_string();
+        assert!(fault.contains("gist g1 with what is not JSON"), "{fault}");
+        assert!(fault.ends_with("run it again"), "{fault}");
+    }
 
     #[test]
     fn one_gist_is_the_list_and_none_or_several_are_named() {
