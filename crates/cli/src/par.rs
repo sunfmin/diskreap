@@ -95,6 +95,11 @@ fn walk_with<I>(
 }
 
 #[test]
+fn a_walk_uses_more_than_one_thread() {
+    assert!(threads() > 1);
+}
+
+#[test]
 fn a_failed_entry_reports_its_directory_and_the_walk_continues() {
     let root = tempfile::tempdir().unwrap();
     let file = root.path().join("next");

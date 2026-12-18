@@ -1,0 +1,49 @@
+{
+  "tip": "9f3def09842eb61bf30327ee5573616c11ea7477",
+  "from": "41090250e2263af60e58c7c8551360f427bdca5e",
+  "pool": 10,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/cli/src/gh.rs:82:5: replace open -> Result<Gist> with Ok(Default::default())",
+        "outcome": "unviable",
+        "at": "2:5"
+      },
+      {
+        "name": "crates/cli/src/par.rs:27:5: replace walk with ()",
+        "outcome": "killed",
+        "at": "6:5"
+      },
+      {
+        "name": "crates/cli/src/par.rs:40:5: replace walk_with with ()",
+        "outcome": "killed",
+        "at": "11:5"
+      },
+      {
+        "name": "crates/cli/src/lib.rs:278:5: replace doctor -> Value with Default::default()",
+        "outcome": "killed",
+        "at": "2:5"
+      },
+      {
+        "name": "crates/cli/src/gh.rs:127:5: replace init -> Result<Value> with Ok(Default::default())",
+        "outcome": "killed",
+        "at": "2:5"
+      },
+      {
+        "name": "crates/cli/src/gh.rs:113:9: replace Gist::parse -> Result<Self> with Ok(Default::default())",
+        "outcome": "unviable",
+        "at": "2:9"
+      },
+      {
+        "name": "crates/cli/src/gh.rs:107:5: replace read -> Result<Gist> with Ok(Default::default())",
+        "outcome": "unviable",
+        "at": "2:5"
+      },
+      {
+        "name": "crates/cli/src/gh.rs:134:19: replace match guard find()?.is_empty() with false in init",
+        "outcome": "killed",
+        "at": "9:19"
+      }
+    ]
+  }
+}

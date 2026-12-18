@@ -222,6 +222,18 @@ mod tests {
     use super::*;
 
     #[test]
+    fn an_expired_reading_picks_up_a_newly_opened_file() {
+        let mut open = Open {
+            paths: Vec::new(),
+            read_at: Instant::now() - OPEN_FRESH - Duration::from_secs(1),
+        };
+        let file = tempfile::NamedTempFile::new().unwrap();
+        let path = file.path().canonicalize().unwrap();
+        open.fresh().unwrap();
+        assert!(open.holds(path.to_str().unwrap()));
+    }
+
+    #[test]
     fn free_is_dfs_available_kibibytes_and_a_df_that_says_none_is_named() {
         let out = "Filesystem 1024-blocks Used Available Capacity Mounted on\n\
                    /dev/disk3s5 971350180 800000000 171350180 83% /System/Volumes/Data\n";

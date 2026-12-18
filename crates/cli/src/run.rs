@@ -335,6 +335,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn elapsed_seconds_include_fractional_time() {
+        let start = Instant::now() - std::time::Duration::from_millis(1250);
+        let took = seconds(start);
+        assert!((1.25..=start.elapsed().as_secs_f64() + 0.005).contains(&took), "{took}");
+    }
+
+    #[test]
     fn a_failed_deletion_is_kept_and_said_and_counts_nothing() {
         let rule = parse_rule(
             &json!({"id": "bk", "glob": "$TMPDIR/bk-*", "why": "w"}),

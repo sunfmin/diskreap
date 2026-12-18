@@ -139,6 +139,19 @@ fn listings(env: &Env) -> usize {
 }
 
 #[test]
+fn init_refuses_multiple_rule_lists_without_creating_another() {
+    let env = Env::with_rules(json!([]));
+    let mut gists = env.state()["gists"].clone();
+    gists["g2"] = gists["g1"].clone();
+    env.set("gists", gists.clone());
+
+    let out = env.run(&["init"]);
+    assert_eq!(out.code, 1, "{}", out.stdout);
+    assert!(out.answer["error"].as_str().unwrap().contains("keep one"), "{}", out.stdout);
+    assert_eq!(env.state()["gists"], gists);
+}
+
+#[test]
 fn init_makes_one_gist_remembered_and_looked_for_again_when_gone() {
     let env = Env::new();
     let init = env.run(&["init"]);
