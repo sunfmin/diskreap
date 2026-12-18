@@ -139,6 +139,12 @@
       "test": "diskreap::cli::clean::an_open_file_a_process_or_git_tracking_holds_it_and_a_similar_name_or_ignored_output_does_not",
       "hash": "1e5a3aaeed3db210",
       "reason": "The hidden-directory test expects exactly one deletion, a node_modules directory. The process and Git cases must also delete two Cargo targets while holding four others and counting both kinds of Hold. Combining them changes the exact deletion list."
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::system::tests::free_is_dfs_available_kibibytes_and_a_df_that_says_none_is_named",
+      "hash": "0967a88c3f3c9e42",
+      "reason": "A fixed df reply proves the exact Available column and byte conversion and the exact fix for empty or nonnumeric output. The real volume has varying free space and cannot supply those malformed replies. Combining the two would obscure whether parsing or running df failed."
     }
   ],
   "kept_files": [
