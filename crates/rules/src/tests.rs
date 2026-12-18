@@ -44,15 +44,18 @@ fn ages_read_and_write_back() {
 }
 
 #[test]
-fn a_rule_defaults_to_a_day_and_writes_back_as_read() {
-    let r = rule(json!({"id": "bk-tmp", "glob": "$TMPDIR/bk-*", "why": "test leftovers"})).unwrap();
-    assert_eq!(r.min_age, ONE_DAY);
+fn a_rule_round_trips_with_its_default_age_but_a_duplicate_id_is_refused() {
+    let r = rule(json!({"id": "bk", "glob": "$TMPDIR/bk-*", "why": "test leftovers"})).unwrap();
+    assert_eq!(r.min_age, ONE_DAY, "a missing Minimum age defaults to one day");
     assert_eq!(
         rule_json(&r),
-        json!({"id": "bk-tmp", "glob": "$TMPDIR/bk-*", "min_age": "1d", "why": "test leftovers"})
+        json!({"id": "bk", "glob": "$TMPDIR/bk-*", "min_age": "1d", "why": "test leftovers"}),
+        "writing the Rule makes the default explicit"
     );
-    let list = list_text(std::slice::from_ref(&r));
-    assert_eq!(parse_list(&list, &places()).unwrap(), vec![r]);
+    let one = std::slice::from_ref(&r);
+    assert_eq!(parse_list(&list_text(one), &places()).unwrap(), one, "one Rule round trips");
+    let faults = parse_list(&list_text(&[r.clone(), r]), &places()).unwrap_err();
+    assert_eq!(faults, ["two Rules have the id `bk`: rename one in the gist"], "duplicate id");
 }
 
 #[test]
@@ -259,10 +262,18 @@ fn every_root_starts_a_glob_at_its_place() {
 }
 
 #[test]
-fn a_blank_why_or_a_min_age_that_is_not_text_is_refused_alone() {
+fn a_rule_names_the_fault_in_each_invalid_field() {
     for (said, fault) in [
         (json!({"why": " "}), "the Rule `bk` says no `why`"),
         (json!({"min_age": 3, "why": "w"}), "the min_age `3`: write it as text like `1d`"),
+        (
+            json!({"unless_running": ["cargo", " "], "why": "w"}),
+            r#"the Rule `bk` has `" "` in `unless_running`"#,
+        ),
+        (
+            json!({"unless_installed": [42], "why": "w"}),
+            "the Rule `bk` has `42` in `unless_installed`",
+        ),
     ] {
         let mut value = json!({"id": "bk", "glob": "$TMPDIR/bk-*"});
         value.as_object_mut().unwrap().extend(said.as_object().unwrap().clone());
@@ -280,17 +291,22 @@ fn a_list_that_is_not_json_is_refused() {
 }
 
 #[test]
+fn a_gist_without_a_rules_array_shows_how_to_fix_it() {
+    for text in ["{}", r#"{"rules":{}}"#] {
+        let faults = parse_list(text, &places()).unwrap_err();
+        assert_eq!(faults.len(), 1, "{text}: {faults:?}");
+        assert!(
+            faults[0].contains(&format!("{FILE} is not an object with a `rules` list")),
+            "{faults:?}"
+        );
+        assert!(faults[0].contains(r#"`{"rules": []}`"#), "{faults:?}");
+    }
+}
+
+#[test]
 fn a_rule_that_is_not_an_object_is_refused() {
     let faults = rule(json!("bk")).unwrap_err();
     assert_eq!(faults.len(), 1, "{faults:?}");
     assert!(faults[0].starts_with("a Rule is a JSON object with the keys id, "), "{faults:?}");
     assert!(faults[0].ends_with("got `\"bk\"`"), "{faults:?}");
-}
-
-#[test]
-fn two_rules_of_one_id_are_refused() {
-    let r = rule(json!({"id": "bk", "glob": "$TMPDIR/bk-*", "why": "w"})).unwrap();
-    let list = list_text(&[r.clone(), r]);
-    let faults = parse_list(&list, &places()).unwrap_err();
-    assert_eq!(faults, ["two Rules have the id `bk`: rename one in the gist"]);
 }

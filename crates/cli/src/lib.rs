@@ -11,7 +11,7 @@ use std::process::ExitCode;
 use agent_help::Help;
 use anyhow::{Result, anyhow, bail};
 use clap::FromArgMatches;
-use diskreap_rules::{FILE, Root, Rule, parse_age, parse_list, parse_rule, rule_json};
+use diskreap_rules::{Root, Rule, parse_age, parse_rule, rule_json};
 use serde_json::{Value, json};
 
 mod cli;
@@ -77,7 +77,7 @@ fn command(command: Command, help: &Help) -> Result<String> {
     let answer = match command {
         Command::Help { topic: None } => return Ok(help.index()?),
         Command::Help { topic: Some(topic) } => return Ok(help.topic_help(&topic)?),
-        Command::Init => init()?,
+        Command::Init => gh::init()?,
         Command::Doctor => doctor(&world::read()?),
         Command::Plan { rule, path, all } => {
             plan(&world::read()?, rule.as_deref(), path, false, all.all)?
@@ -93,25 +93,6 @@ fn command(command: Command, help: &Help) -> Result<String> {
         Command::Rule(command) => rule(&world::read()?, command)?,
     };
     Ok(format!("{answer}\n"))
-}
-
-fn init() -> Result<Value> {
-    let cache = gh::cache().map(|p| p.to_string_lossy().into_owned());
-    match gh::open() {
-        Ok(gist) => {
-            let count = serde_json::from_str::<Value>(&gist.text)
-                .ok()
-                .and_then(|v| v["rules"].as_array().map(Vec::len));
-            Ok(
-                json!({"gist": gist.id, "created": false, "rules": count, "file": FILE, "cache": cache}),
-            )
-        }
-        Err(_) if gh::find()?.is_empty() => {
-            let id = gh::create()?;
-            Ok(json!({"gist": id, "created": true, "rules": 0, "file": FILE, "cache": cache}))
-        }
-        Err(e) => Err(e),
-    }
 }
 
 fn plan(
@@ -305,12 +286,9 @@ fn doctor(world: &world::World) -> Value {
     let gh_good = gh_ok.is_ok();
     check("gh", gh_ok.map(|_| "logged in".into()), "brew install gh, then gh auth login");
     if gh_good {
-        let gist = gh::open().map_err(|e| e.to_string()).and_then(|g| {
-            let id = &g.id;
-            parse_list(&g.text, &world.places)
-                .map(|rules| format!("gist {id} holds {} Rules", rules.len()))
-                .map_err(|f| format!("the Rule list in the gist {id} is wrong: {}", f.join("; ")))
-        });
+        let gist = gh::load(&world.places)
+            .map(|(gist, rules)| format!("gist {} holds {} Rules", gist.id, rules.len()))
+            .map_err(|e| e.to_string());
         check(
             "gist",
             gist,
@@ -358,6 +336,17 @@ mod tests {
     /// A world no command may read the gist of: every place is made up.
     fn nowhere() -> world::World {
         world::World { places: Places::new("/nowhere", "/nowhere/T"), now: 0, uid: 0, dev: 0 }
+    }
+
+    #[test]
+    fn rule_add_answers_broken_json_with_a_valid_rule() {
+        let world = nowhere();
+        let add = RuleCommand::Add { rule: "{".into() };
+        let error = rule(&world, add).unwrap_err().to_string();
+        assert!(error.starts_with("the Rule is not JSON"), "{error}");
+        let (_, example) = error.split_once("give it like '").unwrap();
+        let value = serde_json::from_str(example.strip_suffix('\'').unwrap()).unwrap();
+        parse_rule(&value, &world.places).unwrap();
     }
 
     #[test]
