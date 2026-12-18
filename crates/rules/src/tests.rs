@@ -288,6 +288,19 @@ fn a_list_that_is_not_json_is_refused() {
 }
 
 #[test]
+fn a_gist_without_a_rules_array_shows_how_to_fix_it() {
+    for text in ["{}", r#"{"rules":{}}"#] {
+        let faults = parse_list(text, &places()).unwrap_err();
+        assert_eq!(faults.len(), 1, "{text}: {faults:?}");
+        assert!(
+            faults[0].contains(&format!("{FILE} is not an object with a `rules` list")),
+            "{faults:?}"
+        );
+        assert!(faults[0].contains(r#"`{"rules": []}`"#), "{faults:?}");
+    }
+}
+
+#[test]
 fn a_rule_that_is_not_an_object_is_refused() {
     let faults = rule(json!("bk")).unwrap_err();
     assert_eq!(faults.len(), 1, "{faults:?}");
