@@ -2,6 +2,7 @@
 //! waits on, and the disk answers many at once.
 
 use std::fs::DirEntry;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Condvar, Mutex};
@@ -22,6 +23,18 @@ pub fn walk<V, U>(root: &Path, stop: &AtomicBool, visit: V, unreadable: U)
 where
     V: Fn(&Path, &DirEntry) -> bool + Sync,
     U: Fn(&Path) + Sync,
+{
+    walk_with(root, stop, visit, unreadable, |dir| std::fs::read_dir(dir))
+}
+
+fn walk_with<I>(
+    root: &Path,
+    stop: &AtomicBool,
+    visit: impl Fn(&Path, &DirEntry) -> bool + Sync,
+    unreadable: impl Fn(&Path) + Sync,
+    list: impl Fn(&Path) -> io::Result<I> + Sync,
+) where
+    I: Iterator<Item = io::Result<DirEntry>>,
 {
     // The directories still to list, and how many threads are listing one.
     let queue = Mutex::new((vec![root.to_path_buf()], 0usize));
@@ -49,7 +62,7 @@ where
                         }
                     };
                     let mut found: Vec<PathBuf> = Vec::new();
-                    match std::fs::read_dir(&dir) {
+                    match list(&dir) {
                         Ok(entries) => {
                             for entry in entries {
                                 if stop.load(Ordering::Relaxed) {
@@ -79,4 +92,26 @@ where
             });
         }
     });
+}
+
+#[test]
+fn a_failed_entry_reports_its_directory_and_the_walk_continues() {
+    let root = tempfile::tempdir().unwrap();
+    let file = root.path().join("next");
+    std::fs::write(&file, []).unwrap();
+    let seen = Mutex::new(Vec::new());
+    walk_with(
+        root.path(),
+        &AtomicBool::new(false),
+        |path, _| {
+            seen.lock().unwrap().push(("visited", path.to_owned()));
+            false
+        },
+        |dir| seen.lock().unwrap().push(("unreadable", dir.to_owned())),
+        |dir| Ok(std::iter::once(Err(io::Error::other("bad entry"))).chain(std::fs::read_dir(dir)?)),
+    );
+    assert_eq!(
+        seen.into_inner().unwrap(),
+        [("unreadable", root.path().to_owned()), ("visited", file)]
+    );
 }
