@@ -1,0 +1,49 @@
+{
+  "tree": "9f3def09842eb61bf30327ee5573616c11ea7477+4e92c25762048deb",
+  "picker": "agy:c3f41338-5a8a-49fa-874f-27d0b728b222:gemini-4-neon-high",
+  "author": "codex:20fb8241-e9bc-5338-b8a8-38dc2ea00a2e:default",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/cli/src/gh.rs:134:19: replace match guard find()?.is_empty() with true in init",
+        "why": "The moved init() guard only matters when open() fails while gists exist (e.g., multiple gists or a read failure), so normal create and reuse tests will not catch it silently creating a duplicate gist.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/cli/src/gh.rs:83:68: delete ! in open",
+        "why": "Ignoring non-empty cached gist ids makes open() fall through to one_gist(&find()?)? and return the same gist unless a test verifies the cache avoids listing gists.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/par.rs:12:5: replace threads -> usize with 1",
+        "why": "par.rs has no test checking concurrency, so forcing threads() to 1 runs the directory walk single-threaded with identical results across all plan and clean tests.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/cli/src/system.rs:55:9: replace Open::fresh -> Result<()> with Ok(())",
+        "why": "Open::fresh was only reached by the merged multi-target stdin test, and skipping open-file refreshes survives unless a test opens a file mid-clean past the staleness threshold.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/cli/src/run.rs:50:5: replace seconds -> f64 with 0.0",
+        "why": "seconds() rounds wall-clock elapsed time for JSON output, which fast integration tests cannot pin to a non-zero value, so returning 0.0 survives unless directly unit-tested.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/cli/tests/clean.rs:365: clean_with_a_path_deletes_that_match_alone",
+      "crates/cli/tests/clean.rs:482: clean_reads_the_reviewed_paths_from_stdin",
+      "crates/rules/src/tests.rs:47: a_rule_defaults_to_a_day_and_writes_back_as_read",
+      "crates/rules/src/tests.rs:262: a_blank_why_or_a_min_age_that_is_not_text_is_refused_alone",
+      "crates/rules/src/tests.rs:291: two_rules_of_one_id_are_refused"
+    ]
+  },
+  "added_lines": 80
+}
