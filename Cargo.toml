@@ -13,10 +13,10 @@ repository = "https://github.com/sunfmin/diskreap"
 # plain `cargo build`. Each Flux crate is at the revision Homebrew's
 # sunfmin/tap/flux-toolchain, the Flux ./verify.sh runs, was built from:
 # ./verify.sh refuses any other.
-flux-rs = { git = "https://github.com/flux-rs/flux.git", rev = "a7994160c2d4a5bddcce2581b642ca3b779068fa" }
+flux-rs = { git = "https://github.com/flux-rs/flux.git", rev = "94a22733fc198adc88b5f84855c2846dea4874d6" }
 # Refinement specs for core and alloc (Option, Vec, slices), from the same revision.
-flux-core = { git = "https://github.com/flux-rs/flux.git", rev = "a7994160c2d4a5bddcce2581b642ca3b779068fa" }
-flux-alloc = { git = "https://github.com/flux-rs/flux.git", rev = "a7994160c2d4a5bddcce2581b642ca3b779068fa" }
+flux-core = { git = "https://github.com/flux-rs/flux.git", rev = "94a22733fc198adc88b5f84855c2846dea4874d6" }
+flux-alloc = { git = "https://github.com/flux-rs/flux.git", rev = "94a22733fc198adc88b5f84855c2846dea4874d6" }
 serde_json = "1"
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
 
