@@ -173,7 +173,7 @@ dependencies = [
 
 [[package]]
 name = "diskreap"
-version = "0.6.2"
+version = "0.6.15"
 dependencies = [
  "agent-help",
  "anyhow",
@@ -186,7 +186,7 @@ dependencies = [
 
 [[package]]
 name = "diskreap-judge"
-version = "0.6.2"
+version = "0.6.15"
 dependencies = [
  "diskreap-rules",
  "flux-alloc 0.1.0 (git+https://github.com/flux-rs/flux.git?rev=94a22733fc198adc88b5f84855c2846dea4874d6)",
@@ -198,7 +198,7 @@ dependencies = [
 
 [[package]]
 name = "diskreap-rules"
-version = "0.6.2"
+version = "0.6.15"
 dependencies = [
  "flux-alloc 0.1.0 (git+https://github.com/flux-rs/flux.git?rev=94a22733fc198adc88b5f84855c2846dea4874d6)",
  "flux-core 0.1.0 (git+https://github.com/flux-rs/flux.git?rev=94a22733fc198adc88b5f84855c2846dea4874d6)",
