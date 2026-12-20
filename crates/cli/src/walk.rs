@@ -294,6 +294,9 @@ pub fn delete(path: &Path) -> std::io::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use std::fs::Permissions;
+    use std::os::unix::fs::PermissionsExt;
+
     use super::*;
 
     #[test]
@@ -322,5 +325,22 @@ mod tests {
         assert!(!there.holds_repo, "what is inside was read");
         let here = tree(dir.path(), meta.uid(), meta.dev(), None);
         assert!(!here.other_volume && here.holds_repo);
+    }
+
+    #[test]
+    fn an_entry_that_cannot_be_read_is_said_and_stops_a_walk_with_a_cutoff() {
+        let dir = tempfile::tempdir().unwrap();
+        let meta = std::fs::metadata(dir.path()).unwrap();
+        let locked = dir.path().join("locked");
+        std::fs::create_dir(&locked).unwrap();
+        std::fs::write(locked.join("file"), []).unwrap();
+        let mode = |bits| std::fs::set_permissions(&locked, Permissions::from_mode(bits)).unwrap();
+        // Its names can be listed, and nothing more of them read.
+        mode(0o400);
+        let read = |cutoff| tree(dir.path(), meta.uid(), meta.dev(), cutoff);
+        let (whole, cut) = (read(None), read(Some(i64::MAX)));
+        mode(0o700);
+        assert!(whole.unreadable && whole.complete);
+        assert!(cut.unreadable && !cut.complete);
     }
 }
