@@ -70,19 +70,23 @@ impl Open {
 }
 
 /// The programs running, by their executables' paths.
-pub fn running() -> Result<Vec<String>> {
-    let (ok, out) = run("ps", &["-axo", "comm="])?;
-    if !ok {
-        bail!("ps did not list the programs running: check that `ps -axo comm=` runs");
-    }
-    Ok(out.lines().map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect())
-}
+pub struct Programs(Vec<String>);
 
-/// Whether a program by this name runs: an executable of that name, or
-/// anything inside `<name>.app`.
-pub fn is_running(programs: &[String], name: &str) -> bool {
-    let app = format!("/{name}.app/");
-    programs.iter().any(|p| p.rsplit('/').next() == Some(name) || p.contains(&app))
+impl Programs {
+    pub fn read() -> Result<Programs> {
+        let (ok, out) = run("ps", &["-axo", "comm="])?;
+        if !ok {
+            bail!("ps did not list the programs running: check that `ps -axo comm=` runs");
+        }
+        Ok(Programs(out.lines().map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect()))
+    }
+
+    /// Whether a program by this name runs: an executable of that name, or
+    /// anything inside `<name>.app`.
+    pub fn runs(&self, name: &str) -> bool {
+        let app = format!("/{name}.app/");
+        self.0.iter().any(|p| p.rsplit('/').next() == Some(name) || p.contains(&app))
+    }
 }
 
 /// Whether git ignores a path in a work tree around it.
