@@ -187,6 +187,14 @@
       "commits_90d": 5,
       "commits_total": 5,
       "reason": "scan is deep: one function, scan, hides three surveys (large directories no Rule covers, the temporary directories' entries grouped by what made them, Application Support no installed app resembles) and their events; its five commits in 90 days were features and words behind that one call"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/gh.rs",
+      "prod_lines": 151,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "gh is deep: init, load, save and status hide how gh is run and its failures explained, the gist remembered in the cache or looked for page by page, none or several gists told apart, its reply parsed, the Rule list checked, and a write refused when the gist changed since it was read; callers hold a Gist of which only the id shows. Its last commits moved the parsing and the Rule list's checks in behind those four calls, and the others were features or tests"
     }
   ],
   "kept_spans": [
