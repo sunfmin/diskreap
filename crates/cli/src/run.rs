@@ -12,7 +12,7 @@ use diskreap_judge::{Facts, Git, Judged, Verdict, judge, judged_json, summary};
 use diskreap_rules::{Glob, Rule, compile, floor};
 use serde_json::{Value, json};
 
-use crate::system::{self, Apps, Open};
+use crate::system::{self, Apps, Open, Programs};
 use crate::walk;
 use crate::world::World;
 
@@ -61,7 +61,7 @@ pub struct Run<'a> {
     /// Those of `only` no Rule matches.
     pub unmatched: Vec<PathBuf>,
     open: Option<Open>,
-    programs: Option<Vec<String>>,
+    programs: Option<Programs>,
     apps: Option<Apps>,
 }
 
@@ -129,15 +129,12 @@ impl<'a> Run<'a> {
         let running = if rule.unless_running.is_empty() {
             Vec::new()
         } else {
-            if self.programs.is_none() {
-                self.programs = Some(system::running()?);
-            }
-            let programs = self.programs.as_deref().unwrap_or_default();
-            rule.unless_running
-                .iter()
-                .filter(|n| system::is_running(programs, n))
-                .cloned()
-                .collect()
+            let programs = match self.programs.take() {
+                Some(read) => read,
+                None => Programs::read()?,
+            };
+            let programs = self.programs.insert(programs);
+            rule.unless_running.iter().filter(|n| programs.runs(n)).cloned().collect()
         };
         let installed = if rule.unless_installed.is_empty() {
             Vec::new()

@@ -13,10 +13,10 @@ pub fn threads() -> usize {
 }
 
 /// Calls `visit` with every entry under `root` (not `root` itself), on several
-/// threads at once. `visit` answers whether to go into the entry when it is a
-/// directory (a symlink is not one). Reading an entry's metadata is `visit`'s
-/// to do, and only when it needs it: the type comes with the listing, and a
-/// stat of every file is most of a walk's time.
+/// threads at once. `visit` answers whether to go into the entry: only ever
+/// yes for a directory (a symlink is not one). Reading an entry's metadata is
+/// `visit`'s to do, and only when it needs it: the type comes with the listing,
+/// and a stat of every file is most of a walk's time.
 /// `unreadable` is called for a directory that cannot be listed. The walk
 /// ends early once `stop` is set.
 pub fn walk<V, U>(root: &Path, stop: &AtomicBool, visit: V, unreadable: U)
@@ -73,11 +73,7 @@ fn walk_with<I>(
                                     continue;
                                 };
                                 let path = entry.path();
-                                let Ok(kind) = entry.file_type() else {
-                                    unreadable(&path);
-                                    continue;
-                                };
-                                if visit(&path, &entry) && kind.is_dir() {
+                                if visit(&path, &entry) {
                                     found.push(path);
                                 }
                             }

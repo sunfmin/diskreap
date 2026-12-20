@@ -1,6 +1,6 @@
 //! init and the Rule list in the gist.
 
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::common::{Env, cargo_target_rule};
 
@@ -122,6 +122,17 @@ fn doctor_names_each_finding() {
     let out = env.run(&["doctor"]);
     assert_eq!(out.answer["ok"], true, "{}", out.stdout);
     assert_eq!(out.answer["places"]["$TMPDIR"], env.tmpdir.to_string_lossy().as_ref());
+    // As macOS's own git does while the command line tools are missing.
+    env.stand_in("git");
+    env.set("fail", json!({"git": "xcrun: error: invalid active developer path"}));
+    let out = env.run(&["doctor"]);
+    let findings = out.answer["findings"].as_array().unwrap();
+    let wrong: Vec<&Value> = findings.iter().filter(|f| f["ok"] == false).collect();
+    assert_eq!(wrong.len(), 1, "{}", out.stdout);
+    assert_eq!(
+        (&wrong[0]["check"], &wrong[0]["fix"]),
+        (&json!("git"), &json!("xcode-select --install"))
+    );
 }
 
 fn listings(env: &Env) -> usize {

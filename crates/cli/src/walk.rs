@@ -291,3 +291,56 @@ pub fn delete(path: &Path) -> std::io::Result<()> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::fs::Permissions;
+    use std::os::unix::fs::PermissionsExt;
+
+    use super::*;
+
+    #[test]
+    fn a_glob_searches_any_depth_only_under_what_its_wildcard_matches() {
+        let home = tempfile::tempdir().unwrap();
+        let home = home.path().canonicalize().unwrap();
+        for dir in ["work/target", "work/a/b/target", "play/target"] {
+            std::fs::create_dir_all(home.join(dir)).unwrap();
+        }
+        let places = Places::new(&home.to_string_lossy(), &home.to_string_lossy());
+        let glob = diskreap_rules::compile("~/w*/**/target", &places).unwrap();
+        let dev = std::fs::metadata(&home).unwrap().dev();
+        let mut found = Vec::new();
+        matches(&[(7, &glob, &[])], &places, dev, &mut |i, path| found.push((i, path)));
+        found.sort();
+        assert_eq!(found, [(7, home.join("work/a/b/target")), (7, home.join("work/target"))]);
+    }
+
+    #[test]
+    fn a_tree_on_another_volume_is_said_and_not_gone_into() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join(".git")).unwrap();
+        let meta = std::fs::metadata(dir.path()).unwrap();
+        let there = tree(dir.path(), meta.uid(), meta.dev() + 1, None);
+        assert!(there.other_volume);
+        assert!(!there.holds_repo, "what is inside was read");
+        let here = tree(dir.path(), meta.uid(), meta.dev(), None);
+        assert!(!here.other_volume && here.holds_repo);
+    }
+
+    #[test]
+    fn an_entry_that_cannot_be_read_is_said_and_stops_a_walk_with_a_cutoff() {
+        let dir = tempfile::tempdir().unwrap();
+        let meta = std::fs::metadata(dir.path()).unwrap();
+        let locked = dir.path().join("locked");
+        std::fs::create_dir(&locked).unwrap();
+        std::fs::write(locked.join("file"), []).unwrap();
+        let mode = |bits| std::fs::set_permissions(&locked, Permissions::from_mode(bits)).unwrap();
+        // Its names can be listed, and nothing more of them read.
+        mode(0o400);
+        let read = |cutoff| tree(dir.path(), meta.uid(), meta.dev(), cutoff);
+        let (whole, cut) = (read(None), read(Some(i64::MAX)));
+        mode(0o700);
+        assert!(whole.unreadable && whole.complete);
+        assert!(cut.unreadable && !cut.complete);
+    }
+}

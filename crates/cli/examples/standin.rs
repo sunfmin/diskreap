@@ -1,4 +1,4 @@
-//! Stands in for `gh`, `lsof`, `ps` and `mdfind` in the tests: linked under
+//! Stands in for `gh`, `lsof`, `ps`, `mdfind` and a failing `git` in the tests: linked under
 //! each name first on PATH, it answers as that command from one JSON file
 //! named by `DISKREAP_STANDIN`, records each call there, and fails when told.
 //!

@@ -300,15 +300,7 @@ fn doctor(world: &world::World) -> Value {
         system::Open::read().map(|_| "lists open files".into()).map_err(|e| e.to_string()),
         "lsof comes with macOS: put /usr/sbin on PATH",
     );
-    check(
-        "git",
-        std::process::Command::new("git")
-            .arg("--version")
-            .output()
-            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-            .map_err(|e| format!("git cannot be run: {e}")),
-        "xcode-select --install",
-    );
+    check("git", system::git_version().map_err(|e| e.to_string()), "xcode-select --install");
     check(
         "free space",
         system::free(&world.places.home)

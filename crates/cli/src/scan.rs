@@ -12,7 +12,7 @@ use diskreap_rules::{Glob, Root, Rule, compile, path_matches};
 use serde_json::{Value, json};
 
 use crate::run::{Event, event};
-use crate::system::{self, Apps};
+use crate::system::{Apps, Programs};
 use crate::walk;
 use crate::world::World;
 
@@ -155,7 +155,7 @@ fn tmpdir(covered: &Covered) -> Vec<Value> {
 fn orphans(covered: &Covered) -> Result<Vec<Value>> {
     let world = covered.world;
     let apps = Apps::read(&world.places.home);
-    let programs = system::running()?;
+    let programs = Programs::read()?;
     let support = Path::new(&world.places.home).join("Library/Application Support");
     let mut out = Vec::new();
     for entry in std::fs::read_dir(&support).into_iter().flatten().flatten() {
@@ -167,7 +167,7 @@ fn orphans(covered: &Covered) -> Result<Vec<Value>> {
             || !path.is_dir()
             || covered.covers(&text)
             || apps.resembles(&name)
-            || system::is_running(&programs, &name)
+            || programs.runs(&name)
         {
             continue;
         }

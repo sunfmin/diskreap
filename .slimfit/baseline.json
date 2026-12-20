@@ -1,13 +1,13 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 2513,
-      "test_lines": 1659,
-      "tests": 78,
+      "prod_lines": 2524,
+      "test_lines": 1730,
+      "tests": 82,
       "failures": 0,
       "test_seconds": 2.041,
-      "covered_lines": 1643,
-      "uncovered_lines": 63
+      "covered_lines": 1667,
+      "uncovered_lines": 49
     }
   },
   "loosened": [
@@ -145,6 +145,12 @@
       "test": "diskreap::system::tests::free_is_dfs_available_kibibytes_and_a_df_that_says_none_is_named",
       "hash": "0967a88c3f3c9e42",
       "reason": "A fixed df reply proves the exact Available column and byte conversion and the exact fix for empty or nonnumeric output. The real volume has varying free space and cannot supply those malformed replies. Combining the two would obscure whether parsing or running df failed."
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::walk::tests::an_entry_that_cannot_be_read_is_said_and_stops_a_walk_with_a_cutoff",
+      "hash": "5c13d8d5f3452960",
+      "reason": "the one test of an entry whose metadata cannot be read: that the tree is unreadable, and that a cutoff stops the walk there; the other-volume test returns before any walk or walks a readable tree, and passes with the unreadable branch broken"
     }
   ],
   "kept_files": [
@@ -187,6 +193,22 @@
       "commits_90d": 5,
       "commits_total": 5,
       "reason": "scan is deep: one function, scan, hides three surveys (large directories no Rule covers, the temporary directories' entries grouped by what made them, Application Support no installed app resembles) and their events; its five commits in 90 days were features and words behind that one call"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/gh.rs",
+      "prod_lines": 151,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "gh is deep: init, load, save and status hide how gh is run and its failures explained, the gist remembered in the cache or looked for page by page, none or several gists told apart, its reply parsed, the Rule list checked, and a write refused when the gist changed since it was read; callers hold a Gist of which only the id shows. Its last commits moved the parsing and the Rule list's checks in behind those four calls, and the others were features or tests"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/system.rs",
+      "prod_lines": 182,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "deepened by this change: Open, Programs and Apps are each read once and asked by name, and git, git_version and free answer a fact; callers see no command line, output format or path list. What is left in common is run, which is private. Its commits were features, tests and this reshaping"
     }
   ],
   "kept_spans": [
@@ -202,8 +224,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 63,
-      "test_seconds": 2.162
+      "uncovered_lines": 49,
+      "test_seconds": 2.744
     }
   }
 }

@@ -48,12 +48,28 @@ impl Env {
         for d in [&home, &tmpdir, &bin, &shared_tmp] {
             std::fs::create_dir_all(d).unwrap();
         }
-        for name in ["gh", "lsof", "ps", "mdfind"] {
-            std::os::unix::fs::symlink(standin(), bin.join(name)).unwrap();
-        }
         let state = root.join("standin.json");
         std::fs::write(&state, "{}").unwrap();
-        Env { _dir: dir, home, tmpdir, var_folder, shared_tmp, bin, state, now: None, large: None }
+        let env = Env {
+            _dir: dir,
+            home,
+            tmpdir,
+            var_folder,
+            shared_tmp,
+            bin,
+            state,
+            now: None,
+            large: None,
+        };
+        for name in ["gh", "lsof", "ps", "mdfind"] {
+            env.stand_in(name);
+        }
+        env
+    }
+
+    /// Puts the stand-in on PATH under this name.
+    pub fn stand_in(&self, name: &str) {
+        std::os::unix::fs::symlink(standin(), self.bin.join(name)).unwrap();
     }
 
     /// An Env whose gist holds these Rules.
