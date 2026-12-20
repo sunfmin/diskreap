@@ -291,3 +291,24 @@ pub fn delete(path: &Path) -> std::io::Result<()> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_glob_searches_any_depth_only_under_what_its_wildcard_matches() {
+        let home = tempfile::tempdir().unwrap();
+        let home = home.path().canonicalize().unwrap();
+        for dir in ["work/target", "work/a/b/target", "play/target"] {
+            std::fs::create_dir_all(home.join(dir)).unwrap();
+        }
+        let places = Places::new(&home.to_string_lossy(), &home.to_string_lossy());
+        let glob = diskreap_rules::compile("~/w*/**/target", &places).unwrap();
+        let dev = std::fs::metadata(&home).unwrap().dev();
+        let mut found = Vec::new();
+        matches(&[(7, &glob, &[])], &places, dev, &mut |i, path| found.push((i, path)));
+        found.sort();
+        assert_eq!(found, [(7, home.join("work/a/b/target")), (7, home.join("work/target"))]);
+    }
+}
