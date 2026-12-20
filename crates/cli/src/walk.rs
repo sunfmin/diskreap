@@ -311,4 +311,16 @@ mod tests {
         found.sort();
         assert_eq!(found, [(7, home.join("work/a/b/target")), (7, home.join("work/target"))]);
     }
+
+    #[test]
+    fn a_tree_on_another_volume_is_said_and_not_gone_into() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join(".git")).unwrap();
+        let meta = std::fs::metadata(dir.path()).unwrap();
+        let there = tree(dir.path(), meta.uid(), meta.dev() + 1, None);
+        assert!(there.other_volume);
+        assert!(!there.holds_repo, "what is inside was read");
+        let here = tree(dir.path(), meta.uid(), meta.dev(), None);
+        assert!(!here.other_volume && here.holds_repo);
+    }
 }
