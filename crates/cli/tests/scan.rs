@@ -62,3 +62,23 @@ fn scan_groups_the_users_own_entries_of_shared_tmp() {
     assert_eq!(shared["group"], "tide-xcode-project");
     assert_eq!(shared["entries"], 2);
 }
+
+#[test]
+fn scan_leaves_out_a_directory_a_rule_an_app_or_a_program_alone_accounts_for() {
+    let support = "Library/Application Support";
+    let env = Env::with_rules(json!([
+        {"id": "ruled", "glob": format!("~/{support}/Ruled"), "why": "x"}
+    ]));
+    std::fs::create_dir_all(env.home.join("Applications/Installed.app")).unwrap();
+    // One by its executable's name, one only by the bundle a helper runs in.
+    env.set("running", json!(["/opt/bin/daemon", "/opt/Bundled.app/Contents/MacOS/helper"]));
+    let big = "x".repeat(20 << 20);
+    for name in ["Ruled", "Installed", "daemon", "Bundled", "Gone"] {
+        file(&env.home.join(support).join(name).join("data"), &big);
+    }
+    let scan = env.run(&["scan"]);
+    assert_eq!(scan.code, 0, "{}", scan.stdout);
+    let orphans = scan.answer["orphans"].as_array().unwrap();
+    let ids: Vec<&str> = orphans.iter().map(|o| o["rule"]["id"].as_str().unwrap()).collect();
+    assert_eq!(ids, ["orphan-gone"]);
+}

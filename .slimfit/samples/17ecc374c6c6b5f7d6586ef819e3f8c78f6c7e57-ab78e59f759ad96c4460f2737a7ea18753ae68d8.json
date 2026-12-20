@@ -1,0 +1,39 @@
+{
+  "tip": "17ecc374c6c6b5f7d6586ef819e3f8c78f6c7e57",
+  "from": "ab78e59f759ad96c4460f2737a7ea18753ae68d8",
+  "pool": 15,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/cli/src/system.rs:117:5: replace git_version -> Result<String> with Ok(\"xyzzy\".into())",
+        "outcome": "killed",
+        "at": "2:5"
+      },
+      {
+        "name": "crates/cli/src/run.rs:128:9: replace Run<'a>::lane -> Result<Lane<'r>> with Ok(Default::default())",
+        "outcome": "unviable",
+        "at": "2:9"
+      },
+      {
+        "name": "crates/cli/src/system.rs:87:9: replace Programs::runs -> bool with true",
+        "outcome": "killed",
+        "at": "2:9"
+      },
+      {
+        "name": "crates/cli/src/scan.rs:156:5: replace orphans -> Result<Vec<Value>> with Ok(vec![Default::default()])",
+        "outcome": "killed",
+        "at": "2:5"
+      },
+      {
+        "name": "crates/cli/src/scan.rs:156:5: replace orphans -> Result<Vec<Value>> with Ok(vec![])",
+        "outcome": "killed",
+        "at": "2:5"
+      },
+      {
+        "name": "crates/cli/src/system.rs:117:5: replace git_version -> Result<String> with Ok(String::new())",
+        "outcome": "killed",
+        "at": "2:5"
+      }
+    ]
+  }
+}
