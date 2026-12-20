@@ -112,6 +112,15 @@ pub fn git(path: &Path) -> Git {
     }
 }
 
+/// The git that answers, as it names itself.
+pub fn git_version() -> Result<String> {
+    let (ok, out) = run("git", &["--version"])?;
+    if !ok {
+        bail!("git did not say its version: check that `git --version` runs");
+    }
+    Ok(out.trim().to_string())
+}
+
 fn repo_root(dir: &Path) -> Option<PathBuf> {
     dir.ancestors().find(|d| d.join(".git").exists()).map(Path::to_path_buf)
 }
