@@ -120,25 +120,20 @@ fn an_open_file_a_process_or_git_tracking_holds_it_and_a_similar_name_or_ignored
     // A process works in a/target; another holds `b/target2`, which is not in
     // b/target; a third has c/target/debug/server open.
     env.set("open", json!([a.join("target"), b.join("target2/y"), c.join("target/debug/server")]));
-    let tracked = env.home.join("dev/tracked");
-    let ignored = env.home.join("dev/ignored");
-    let forced = env.home.join("dev/forced");
-    for repo in [&tracked, &ignored, &forced] {
-        file(&repo.join("Cargo.toml"), "");
-        file(&repo.join("target/out"), "");
-        git(repo, &["init", "-q"]);
+    // Three projects of one repository; git's index alone says what it tracks.
+    let repo = env.home.join("dev/repo");
+    let [tracked, ignored, forced] = ["tracked", "ignored", "forced"].map(|n| repo.join(n));
+    for project in [&tracked, &ignored, &forced] {
+        file(&project.join("Cargo.toml"), "");
+        file(&project.join("target/out"), "");
     }
-    git(&tracked, &["add", "."]);
-    git(&tracked, &["commit", "-qm", "x"]);
-    for repo in [&ignored, &forced] {
-        file(&repo.join(".gitignore"), "target/\n");
-        git(repo, &["add", "."]);
+    for project in [&ignored, &forced] {
+        file(&project.join(".gitignore"), "target/\n");
     }
+    git(&repo, &["init", "-q"]);
+    git(&repo, &["add", "."]);
     // A file forced into git inside the ignored target.
-    git(&forced, &["add", "-f", "target/out"]);
-    for repo in [&ignored, &forced] {
-        git(repo, &["commit", "-qm", "x"]);
-    }
+    git(&repo, &["add", "-f", "forced/target/out"]);
     env.later();
     let clean = env.clean();
     let holds = &clean.answer["rules"]["cargo-target"]["holds"];

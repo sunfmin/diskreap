@@ -136,12 +136,6 @@
     },
     {
       "suite": "rust",
-      "test": "diskreap::cli::clean::an_open_file_a_process_or_git_tracking_holds_it_and_a_similar_name_or_ignored_output_does_not",
-      "hash": "1e5a3aaeed3db210",
-      "reason": "The hidden-directory test expects exactly one deletion, a node_modules directory. The process and Git cases must also delete two Cargo targets while holding four others and counting both kinds of Hold. Combining them changes the exact deletion list."
-    },
-    {
-      "suite": "rust",
       "test": "diskreap::system::tests::free_is_dfs_available_kibibytes_and_a_df_that_says_none_is_named",
       "hash": "0967a88c3f3c9e42",
       "reason": "A fixed df reply proves the exact Available column and byte conversion and the exact fix for empty or nonnumeric output. The real volume has varying free space and cannot supply those malformed replies. Combining the two would obscure whether parsing or running df failed."
@@ -163,6 +157,12 @@
       "test": "diskreap::cli::clean::in_shared_tmp_only_the_users_own_entries_go",
       "hash": "625eacfa7b1c6be3",
       "reason": "the one test of entries another user owns in the shared /tmp, alone and inside a Match, held as not_yours by rule check and by clean; the event-order test asserts an exact list under a $TMPDIR Rule, which held Matches would change"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::an_open_file_a_process_or_git_tracking_holds_it_and_a_similar_name_or_ignored_output_does_not",
+      "hash": "497ae445a4fb5f6d",
+      "reason": "The other test expects exactly one deletion, a node_modules directory. The process and Git cases must also delete two Cargo targets while holding four others and counting both kinds of Hold. Combining them changes the exact deletion list."
     }
   ],
   "kept_files": [
