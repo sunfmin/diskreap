@@ -1,13 +1,13 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 2524,
-      "test_lines": 1748,
+      "prod_lines": 2521,
+      "test_lines": 1747,
       "tests": 83,
       "failures": 0,
       "test_seconds": 2.041,
-      "covered_lines": 1669,
-      "uncovered_lines": 47
+      "covered_lines": 1673,
+      "uncovered_lines": 41
     }
   },
   "loosened": [
@@ -136,12 +136,6 @@
     },
     {
       "suite": "rust",
-      "test": "diskreap::cli::clean::an_open_file_a_process_or_git_tracking_holds_it_and_a_similar_name_or_ignored_output_does_not",
-      "hash": "1e5a3aaeed3db210",
-      "reason": "The hidden-directory test expects exactly one deletion, a node_modules directory. The process and Git cases must also delete two Cargo targets while holding four others and counting both kinds of Hold. Combining them changes the exact deletion list."
-    },
-    {
-      "suite": "rust",
       "test": "diskreap::system::tests::free_is_dfs_available_kibibytes_and_a_df_that_says_none_is_named",
       "hash": "0967a88c3f3c9e42",
       "reason": "A fixed df reply proves the exact Available column and byte conversion and the exact fix for empty or nonnumeric output. The real volume has varying free space and cannot supply those malformed replies. Combining the two would obscure whether parsing or running df failed."
@@ -151,6 +145,24 @@
       "test": "diskreap::walk::tests::an_entry_that_cannot_be_read_is_said_and_stops_a_walk_with_a_cutoff",
       "hash": "5c13d8d5f3452960",
       "reason": "the one test of an entry whose metadata cannot be read: that the tree is unreadable, and that a cutoff stops the walk there; the other-volume test returns before any walk or walks a readable tree, and passes with the unreadable branch broken"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::clean_deletes_only_the_paths_given_by_argument_or_stdin",
+      "hash": "34081de9e8edbf88",
+      "reason": "the one test that clean --path and paths on stdin delete only what is given, blank lines skipped, and answer paths and unmatched; the hidden-directories test gives every path a plan found, and truefit's clean-reads-only-given-paths names this one"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::in_shared_tmp_only_the_users_own_entries_go",
+      "hash": "625eacfa7b1c6be3",
+      "reason": "the one test of entries another user owns in the shared /tmp, alone and inside a Match, held as not_yours by rule check and by clean; the event-order test asserts an exact list under a $TMPDIR Rule, which held Matches would change"
+    },
+    {
+      "suite": "rust",
+      "test": "diskreap::cli::clean::an_open_file_a_process_or_git_tracking_holds_it_and_a_similar_name_or_ignored_output_does_not",
+      "hash": "497ae445a4fb5f6d",
+      "reason": "The other test expects exactly one deletion, a node_modules directory. The process and Git cases must also delete two Cargo targets while holding four others and counting both kinds of Hold. Combining them changes the exact deletion list."
     }
   ],
   "kept_files": [
@@ -209,6 +221,14 @@
       "commits_90d": 7,
       "commits_total": 7,
       "reason": "deepened by this change: Open, Programs and Apps are each read once and asked by name, and git, git_version and free answer a fact; callers see no command line, output format or path list. What is left in common is run, which is private. Its commits were features, tests and this reshaping"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/par.rs",
+      "prod_lines": 101,
+      "commits_90d": 5,
+      "commits_total": 5,
+      "reason": "par is deep: one function, walk, hides a queue shared by several threads, when a walk has ended, an early stop and a directory or an entry that cannot be read; both walks of walk.rs give it closures and see no thread or lock. walk_with is its private seam, for an entry that fails to read. Its five commits in 90 days were speed, tests and a simpler visit, behind that one call"
     }
   ],
   "kept_spans": [
@@ -224,8 +244,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 47,
-      "test_seconds": 2.658
+      "uncovered_lines": 41,
+      "test_seconds": 4.572
     }
   }
 }

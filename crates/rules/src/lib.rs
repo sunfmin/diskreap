@@ -126,14 +126,11 @@ pub fn age_text(age: Age) -> String {
     }
 }
 
-/// Items as a person lists them, with `word` before the last: for `or`,
-/// `a`, `a or b`, `a, b or c`.
+/// Two or more items as a person lists them, with `word` before the last:
+/// for `or`, `a or b`, `a, b or c`.
 pub fn listed(items: &[String], word: &str) -> String {
-    match items.split_last() {
-        None => String::new(),
-        Some((last, [])) => last.clone(),
-        Some((last, rest)) => format!("{} {word} {last}", rest.join(", ")),
-    }
+    let (rest, last) = items.split_at(items.len().saturating_sub(1));
+    format!("{} {word} {}", rest.join(", "), last.concat())
 }
 
 /// One kind of thing that may be deleted, as a person agreed to it.
