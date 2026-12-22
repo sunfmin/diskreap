@@ -265,6 +265,7 @@ fn every_root_starts_a_glob_at_its_place() {
 fn a_rule_names_the_fault_in_each_invalid_field() {
     for (said, fault) in [
         (json!({"why": " "}), "the Rule `bk` says no `why`"),
+        (json!({"why": 3}), "a Rule's `why` is text: got `3`"),
         (json!({"min_age": 3, "why": "w"}), "the min_age `3`: write it as text like `1d`"),
         (
             json!({"unless_running": ["cargo", " "], "why": "w"}),
