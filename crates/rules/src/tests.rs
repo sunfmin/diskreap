@@ -275,6 +275,10 @@ fn a_rule_names_the_fault_in_each_invalid_field() {
             json!({"unless_installed": [42], "why": "w"}),
             "the Rule `bk` has `42` in `unless_installed`",
         ),
+        (
+            json!({"unless_running": "cargo", "why": "w"}),
+            r#"the Rule `bk`'s `unless_running` is a list of names: got `"cargo"`"#,
+        ),
     ] {
         let mut value = json!({"id": "bk", "glob": "$TMPDIR/bk-*"});
         value.as_object_mut().unwrap().extend(said.as_object().unwrap().clone());
