@@ -221,6 +221,14 @@
       "commits_90d": 7,
       "commits_total": 7,
       "reason": "deepened by this change: Open, Programs and Apps are each read once and asked by name, and git, git_version and free answer a fact; callers see no command line, output format or path list. What is left in common is run, which is private. Its commits were features, tests and this reshaping"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/par.rs",
+      "prod_lines": 101,
+      "commits_90d": 5,
+      "commits_total": 5,
+      "reason": "par is deep: one function, walk, hides a queue shared by several threads, when a walk has ended, an early stop and a directory or an entry that cannot be read; both walks of walk.rs give it closures and see no thread or lock. walk_with is its private seam, for an entry that fails to read. Its five commits in 90 days were speed, tests and a simpler visit, behind that one call"
     }
   ],
   "kept_spans": [
