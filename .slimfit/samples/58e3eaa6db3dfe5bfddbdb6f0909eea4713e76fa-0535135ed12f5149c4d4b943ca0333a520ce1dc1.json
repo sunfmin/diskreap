@@ -1,0 +1,14 @@
+{
+  "tip": "58e3eaa6db3dfe5bfddbdb6f0909eea4713e76fa",
+  "from": "0535135ed12f5149c4d4b943ca0333a520ce1dc1",
+  "pool": 1,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/rules/src/lib.rs:132:5: replace listed -> String with String::new()",
+        "outcome": "killed",
+        "at": "2:5"
+      }
+    ]
+  }
+}

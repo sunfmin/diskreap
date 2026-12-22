@@ -1,0 +1,16 @@
+{
+  "tree": "58e3eaa6db3dfe5bfddbdb6f0909eea4713e76fa+d1fba762150c532c",
+  "picker": "codex:01a29f8c-fdd0-7192-bac4-0411d7497990:default",
+  "author": "claude-code:d670460a-82c7-5031-a223-69de41ac2b9b:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/rules/src/lib.rs:132:5: replace listed -> String with \"xyzzy\".into()",
+        "why": "A nonempty placeholder could survive if callers check only that a message exists, without checking the items, separators or final conjunction.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 3
+}
