@@ -22,7 +22,10 @@
 #   release.sh cut <vX.Y.Z>     what factorium's [cut] runs: Cargo.toml set to the
 #                               version and committed, its tag pushed, the
 #                               release workflow's run of it waited for (run
-#                               once more if it fails), the tap's formula checked
+#                               once more if it fails, and again until the limit
+#                               while GitHub gives it no runner), the tap's
+#                               formula checked. Exits 75, its tag taken back,
+#                               if it gave up only for want of a runner
 #
 # A release by hand is `check`, `build`, `package`, `publish`, at the tag's
 # commit, from a shell where `gh` and `git` may write this repository and the
@@ -134,6 +137,49 @@ packaged() {
             exit 1
         }
     done
+}
+
+# The newest run of the release workflow on $tag: its id, status and conclusion.
+latest_run() {
+    gh run list -R "$REPO" --workflow release.yml --branch "$tag" --event push --limit 1 \
+        --json databaseId,status,conclusion --jq '.[0] | "\(.databaseId) \(.status) \(.conclusion)"'
+}
+
+# Whether GitHub gave $run's latest attempt no runner: it has jobs, and none of
+# them had a runner or ran a step. Jobs that cannot be read in 5 tries say no.
+never_started() {
+    for _ in 1 2 3 4 5; do
+        # A read that fails prints the error's body on stdout: it is not jobs.
+        if jobs=$(gh api "repos/$REPO/actions/runs/$run/jobs" \
+            --jq '.jobs[] | "\(.runner_id // 0) \(.steps | length)"'); then
+            [ -n "$jobs" ] && ! echo "$jobs" | grep -qvx '0 0'
+            return
+        fi
+        sleep "${RELEASE_POLL:-5}"
+    done
+    return 1
+}
+
+# Whether the cut may wait on.
+in_time() {
+    [ $(($(date +%s) - start)) -lt "$limit" ]
+}
+
+# Ends a cut that only lacked a runner with 75 (EX_TEMPFAIL), on which factorium
+# cuts the version again later. It does not while the tag is on origin, so a
+# tag that stays there is a failure.
+no_room() {
+    case "$state" in
+    *" completed "*) ;;
+    *) gh run cancel "$run" -R "$REPO" >&2 ||
+        echo "release: could not cancel run $run: gh run cancel $run -R $REPO" >&2 ;;
+    esac
+    git push --quiet origin ":refs/tags/$tag" || {
+        echo "release: GitHub gave run $run of $tag no runner, and origin's $tag could not be taken back: git push origin :refs/tags/$tag" >&2
+        exit 1
+    }
+    echo "release: GitHub gave run $run of $tag no runner in ${limit}s; took back the tag, so $tag can be cut again" >&2
+    exit 75
 }
 
 case "${1:-}" in
@@ -333,36 +379,63 @@ cut)
     head=$(git rev-parse HEAD)
     # An annotated tag's peeled line (^{}) comes after it: the last line is the commit.
     there=$(git ls-remote origin "refs/tags/$tag" "refs/tags/$tag^{}" | tail -n1 | cut -f1)
+    pushed='' before=''
     if [ -z "$there" ]; then
+        # An earlier cut that took its tag back left its run, which is not this
+        # cut's.
+        before=$(latest_run)
+        before=${before%% *}
         git push --quiet origin "$head:refs/tags/$tag"
+        pushed=yes
     elif [ "$there" != "$head" ]; then
         echo "release: origin's $tag is on $there, not HEAD ($head): take it away (git push origin :refs/tags/$tag) and cut again" >&2
         exit 1
     fi
-    # The workflow's run for the tag, run once more if it failed.
-    limit=${RELEASE_WAIT_LIMIT:-1200} start=$(date +%s) rerun='' run=''
+    # The workflow's run for the tag, run once more if it failed, and as often
+    # as the limit allows if it never had a runner. One cancelled was stopped
+    # by someone, whether or not it had one.
+    limit=${RELEASE_WAIT_LIMIT:-1200} start=$(date +%s) failed='' run=''
     while :; do
-        state=$(gh run list -R "$REPO" --workflow release.yml --branch "$tag" --event push --limit 1 \
-            --json databaseId,status,conclusion --jq '.[0] | "\(.databaseId) \(.status) \(.conclusion)"') || state=
+        state=$(latest_run) || state=
         run=${state%% *}
+        [ "$run" != "$before" ] || state='' run=''
+        unstarted=''
         case "$state" in
         *" completed success") break ;;
-        *" completed "*)
-            if [ -z "$rerun" ]; then
-                echo "release: run $run of $tag ended ${state##* }; running it again" >&2
-                gh run rerun "$run" -R "$REPO" --failed
-                rerun=yes
-            else
-                gh run view "$run" -R "$REPO" --log-failed >&2 || true
-                echo "release: run $run of $tag ended ${state##* } twice: gh run view $run -R $REPO" >&2
-                exit 1
-            fi
-            ;;
+        *" completed failure") ! never_started || unstarted=yes ;;
+        *" queued "*) in_time || ! never_started || unstarted=yes ;;
         esac
-        if [ $(($(date +%s) - start)) -ge "$limit" ]; then
+        if [ -n "$unstarted" ]; then
+            if in_time; then
+                echo "release: GitHub gave run $run of $tag no runner; running it again" >&2
+                gh run rerun "$run" -R "$REPO" >&2 ||
+                    echo "release: could not run $run again; trying again" >&2
+                sleep "${RELEASE_POLL:-15}"
+                continue
+            fi
+            # A run that failed, or a tag this cut did not push, is not for 75.
+            if [ -z "$failed" ] && [ -n "$pushed" ]; then
+                no_room
+            fi
+        else
+            case "$state" in
+            *" completed "*)
+                if [ -z "$failed" ]; then
+                    echo "release: run $run of $tag ended ${state##* }; running it again" >&2
+                    gh run rerun "$run" -R "$REPO" --failed
+                    failed=yes
+                else
+                    gh run view "$run" -R "$REPO" --log-failed >&2 || true
+                    echo "release: run $run of $tag ended ${state##* } twice: gh run view $run -R $REPO" >&2
+                    exit 1
+                fi
+                ;;
+            esac
+        fi
+        in_time || {
             echo "release: the release workflow's run of $tag${run:+ ($run)} is not done after ${limit}s: gh run list -R $REPO --workflow release.yml" >&2
             exit 1
-        fi
+        }
         sleep "${RELEASE_POLL:-15}"
     done
     tapped=$(gh api "repos/$TAP/contents/Formula/$NAME.rb" --jq .content | base64 -d | sed -n 's/^  version "\(.*\)"$/\1/p')
@@ -377,7 +450,7 @@ publish)
     "$0" tap
     ;;
 *)
-    sed -n '2,31p' "$0" >&2
+    sed -n '2,35p' "$0" >&2
     exit 2
     ;;
 esac
