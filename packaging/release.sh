@@ -120,7 +120,7 @@ EOF
     export PATH
     for arch in $ARCHES; do
         target=$(target "$arch")
-        cargo build --release --locked -p "$NAME" --target "$target"
+        DISKREAP_RELEASE=1 cargo build --release --locked -p "$NAME" --target "$target"
         built=$TARGET_DIR/$target/release/$NAME
         # Each is the arch it is packaged as, and `diskreap --version` says the
         # release. A binary this machine cannot run (Intel, with no Rosetta)

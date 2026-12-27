@@ -3,7 +3,7 @@
 # says nothing of what diskreap does, naming the rule each breaks, and marks
 # the formula a tool for agents exactly when skills/diskreap/SKILL.md is there,
 # with its `Use when` description of at most 150 characters as agent-when.
-# Exercise the universal build with stand-ins for the toolchain.
+# Run the real version stamp with stand-ins for Cargo, git and the Mac tools.
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d)
@@ -18,6 +18,7 @@ repo=$tmp/diskreap
 mkdir -p "$repo/packaging" "$repo/crates/cli" "$repo/bin"
 cp "$here/packaging/release.sh" "$repo/packaging/"
 printf '[workspace.package]\nversion = "1.2.3"\n' >"$repo/Cargo.toml"
+CARGO_PKG_VERSION=1.2.3 rustc --edition=2024 "$here/crates/cli/build.rs" -o "$repo/bin/stamp"
 PATH="$repo/bin:/usr/bin:/bin"
 export PATH
 desc() {
@@ -90,6 +91,16 @@ grep -qF "does not begin with 'Use when'" "$tmp/out" || fail "the dry run refuse
 "$repo/packaging/release.sh" vet >/dev/null 2>&1 && fail "vet took a skill description not beginning 'Use when'"
 
 skill "description: Use when the disk is full"
+# sendoff builds before it pushes v1.2.3. An ordinary build at the same
+# commit still reports the distance from the previous tag.
+cat >"$repo/bin/git" <<'EOF'
+#!/bin/sh
+case "$1 $2" in
+"rev-parse --show-prefix") echo crates/cli/ ;;
+"describe --tags") echo v1.2.2-3-g1234567 ;;
+*) exit 1 ;;
+esac
+EOF
 cat >"$repo/bin/rustup" <<'EOF'
 #!/bin/sh
 case "$1 $2" in
@@ -108,7 +119,8 @@ set -eu
 [ "$*" = "build --release --locked -p diskreap --target $7" ]
 dir=$CARGO_TARGET_DIR/$7/release
 mkdir -p "$dir"
-printf '#!/bin/sh\necho diskreap 1.2.3\n' >"$dir/diskreap"
+version=$(stamp | sed -n 's/^cargo:rustc-env=DISKREAP_VERSION=//p')
+printf '#!/bin/sh\necho diskreap %s\n' "$version" >"$dir/diskreap"
 chmod +x "$dir/diskreap"
 EOF
 printf '#!/bin/sh\nshift\nexec "$@"\n' >"$repo/bin/arch"
@@ -124,6 +136,9 @@ esac
 EOF
 chmod +x "$repo/bin/"*
 cd "$repo"
+unset DISKREAP_RELEASE
+stamp >"$tmp/dev"
+grep -Fxq 'cargo:rustc-env=DISKREAP_VERSION=1.2.3+3.g1234567' "$tmp/dev" || fail "lost development version"
 export CARGO_TARGET_DIR="$repo/cargo target"
 out="$repo/build output"
 packaging/release.sh build v1.2.4 "$out" 2>/dev/null && fail "built a tag different from Cargo.toml"
@@ -136,6 +151,7 @@ grep -q x86_64-apple-darwin "$tmp/error" || fail "missing target not named"
 MISSING_INTEL=yes CARGO_NET_OFFLINE=false packaging/release.sh build v1.2.3 "$out"
 grep -qx 'target add --toolchain stable x86_64-apple-darwin' rustup.log || fail "did not install the Intel target"
 [ "$("$out/diskreap" --version)" = "diskreap 1.2.3" ] || fail "wrong version"
+grep -Fxq 'cargo:rerun-if-env-changed=DISKREAP_RELEASE' "$tmp/dev" || fail "Cargo will reuse a stale stamp"
 dry
 cmp "$tmp/out" "$out/diskreap.rb" || fail "build and dry-run gave different formulas"
 [ "$(grep -E '^ *url ' "$out/diskreap.rb")" = '  url "@URL@"' ] || fail "expected one URL placeholder"

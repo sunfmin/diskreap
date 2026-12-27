@@ -1,5 +1,5 @@
 //! Stamps the binary with what it was built from, as `DISKREAP_VERSION`:
-//! the release alone for a build of the release's tag, and otherwise the
+//! the release alone for packaging or a build of its tag, and otherwise the
 //! release, the commits past the newest tag (or since the first commit, with
 //! no tag) and the commit — `0.2.0+11.g9f58035`, with `.dirty` for a tree that
 //! had changes. A build with no git around it (a tarball) says the release
@@ -12,8 +12,14 @@ use std::process::Command;
 const PACKAGE: &str = "crates/cli/";
 
 fn main() {
+    // sendoff checks the packaged version before it pushes the tag.
+    println!("cargo:rerun-if-env-changed=DISKREAP_RELEASE");
     let release = env!("CARGO_PKG_VERSION");
-    let version = if checkout() { stamped(release) } else { release.to_string() };
+    let version = if std::env::var_os("DISKREAP_RELEASE").is_none() && checkout() {
+        stamped(release)
+    } else {
+        release.to_string()
+    };
     println!("cargo:rustc-env=DISKREAP_VERSION={version}");
     // Asked again whenever the checkout moved or a tracked file changed. With
     // no git there is nothing to watch but this script.
