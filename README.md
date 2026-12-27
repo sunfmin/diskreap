@@ -58,6 +58,9 @@ nightly that `./verify.sh --toolchain` prints. It also needs these tools.
   its own fixpoint and z3; Cargo.toml pins the Flux crates at the revision it
   was built from
 - cargo-nextest: `cargo install cargo-nextest --locked`
+- sendoff 0.1.0 or newer (`brew install sunfmin/tap/sendoff`). Its offline
+  `sendoff check` needs rustup's stable `aarch64-apple-darwin` and
+  `x86_64-apple-darwin` targets.
 
 `./verify.sh` names what to install or pin when the toolchain is missing or
 Cargo.toml pins another Flux, and checks every crate whose Cargo.toml has
@@ -67,10 +70,10 @@ stood in for by `crates/cli/examples/standin.rs`, and set the `DISKREAP_*`
 variables a debug build reads (`crates/cli/tests/common/mod.rs`); a release
 build reads none of them.
 
-## Cutting a release
+## Releases
 
-Wait for the owner to request a release. Run `packaging/release.sh cut v<version>`
-from a green `main`. It commits the version, pushes the tag and waits for the
-[release workflow](.github/workflows/release.yml) to publish the binaries and
-update the formula. Follow the tap's workflow in
-[sunfmin/homebrew-tap](https://github.com/sunfmin/homebrew-tap/actions).
+Publication is blocked until the Developer ID requirement in
+[ADR 0006](docs/adr/0006-sendoff-releases-diskreap.md) is resolved.
+
+Only when the owner asks for a release, run `sendoff plan diskreap`.
+Review the commits, version and any refusals, then run `sendoff run <plan id>`.

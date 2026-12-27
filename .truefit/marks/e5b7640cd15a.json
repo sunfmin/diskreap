@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Only when the owner asks for a release, run `sendoff plan diskreap`. Review the proposed version, commits and refusals, then run `sendoff run <plan id>`. Resume an interrupted run with the same id.",
+  "source": "docs/adr/0006-sendoff-releases-diskreap.md:7",
+  "why": "The person or agent releasing diskreap must wait for the owner's request and review the plan. The CLI cannot tell who asked."
+}
