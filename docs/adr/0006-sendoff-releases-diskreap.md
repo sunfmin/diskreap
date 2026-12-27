@@ -1,21 +1,19 @@
 # sendoff coordinates diskreap releases
 
-Pushing a tag used to start a workflow that uploaded the archives and
-updated the tap. Keeping that workflow alongside sendoff's publisher would
-let two jobs publish the same version.
+The old tag workflow uploaded separate Mac archives without Developer ID
+signatures. The tap holds the signing and notarization credentials. Removing
+the tag workflow leaves one publisher for each version.
 
 Only when the owner asks for a release, run `sendoff plan diskreap`.
 Review the proposed version, commits and refusals, then run
 `sendoff run <plan id>`. Resume an interrupted run with the same id.
 
-sendoff updates `Cargo.toml` and `Cargo.lock`, checks the gate and pushes
-the tag. The tap's workflow hosts its own archives, so diskreap uses
-`publish = "self"` to keep the Apple Silicon and Intel archives on
-diskreap's GitHub release. `packaging/release.sh` builds the universal
-binary offline, then splits it for publication and updates the tap formula.
+sendoff updates `Cargo.toml` and `Cargo.lock`, checks the gate, pushes the
+tag and dispatches the tap's workflow. Both the gate's offline `sendoff check`
+and the tap run `packaging/release.sh build vX.Y.Z OUT` to build a universal
+macOS binary and a formula template.
 
-The existing build has no Developer ID signing step. sendoff 0.1.0 checks
-for Developer ID after publication, when someone may already have installed
-the release. The publisher checks both slices before uploading anything.
-Until the signing requirement is resolved, the build can pass the gate
-but publication is blocked.
+The tap signs the binary with Developer ID, notarizes it, publishes the
+archive on its [`diskreap-vX.Y.Z` release](https://github.com/sunfmin/homebrew-tap/releases)
+and updates the formula. Earlier archives remain on
+[this repository's releases](https://github.com/sunfmin/diskreap/releases).

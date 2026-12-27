@@ -72,8 +72,8 @@ build reads none of them.
 
 ## Releases
 
-Publication is blocked until the Developer ID requirement in
-[ADR 0006](docs/adr/0006-sendoff-releases-diskreap.md) is resolved.
+The tap's `diskreap-vX.Y.Z` release holds the signed and notarized universal macOS binary.
+Earlier archives stay on this repository's releases ([ADR 0006](docs/adr/0006-sendoff-releases-diskreap.md)).
 
 Only when the owner asks for a release, run `sendoff plan diskreap`.
 Review the commits, version and any refusals, then run `sendoff run <plan id>`.
