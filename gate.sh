@@ -23,9 +23,15 @@ cargo fmt --all --check
 # function of every Flux crate is checked, none trusted or ignored.
 ./verify.sh --gate
 
-# The release refuses a desc that says nothing of what diskreap does, and marks
-# the formula a tool for agents.
+# Check the release script with stand-ins, then the offline build and formula.
 packaging/release-test.sh
+said=$(sendoff --version 2>&1) || said="no sendoff: $said"
+has=$(printf '%s\n' "$said" | sed -nE 's/^sendoff ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p')
+if [ "$(printf '%s\n' 0.1.0 "$has" | sort -t. -k1,1n -k2,2n -k3,3n | sed -n 1p)" != 0.1.0 ]; then
+    echo "gate: need sendoff 0.1.0 or newer, got '$said'. Run brew upgrade sunfmin/tap/sendoff (or brew install sunfmin/tap/sendoff)." >&2
+    exit 1
+fi
+sendoff check
 
 cargo clippy --workspace --all-targets --quiet -- -D warnings
 
