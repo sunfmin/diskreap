@@ -1,0 +1,7 @@
+{
+  "tree": "70cb6c621d8c01211d16b3bab7e82148c39b4868+d1fba762150c532c",
+  "picker": "claude-code:19169a2d:claude-opus-5-6",
+  "author": "codex:ringmaster-59:gpt-6.3-astra",
+  "none": "The listing holds no candidate: the added source lines are the build script's reading of DISKREAP_RELEASE, which cargo-mutants does not mutate; packaging/release-test.sh runs the real build.rs and fails without it, as sendoff check does",
+  "added_lines": 6
+}
