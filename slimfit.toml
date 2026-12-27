@@ -5,8 +5,8 @@ preset = "rust"
 root = "."
 
 [check]
-# When a record is due for changes since origin/main, a second agent picks
-# the mutants from `slimfit check --mutants`.
-mutants_target = "origin/main"
+# Check growth and mutant records together before pushing main.
+# A second agent picks the mutants from `slimfit check --mutants`.
+target = "origin/main"
 coverage_slack = 1
 growth_allowance = 50
