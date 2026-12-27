@@ -1,14 +1,13 @@
 #!/bin/sh
-# sendoff calls build vX.Y.Z OUT offline and publish vX.Y.Z OUT NOTES
-# for the two macOS archives on diskreap's release and the formula in the tap.
+# sendoff and the tap call build vX.Y.Z OUT. The tap signs, notarizes
+# and publishes the universal binary and fills in the formula.
 # The gate also checks the descriptions and formula with vet and dry-run.
 set -eu
 cd "$(dirname "$0")/.."
 
 NAME=diskreap
 REPO=sunfmin/diskreap
-TAP=sunfmin/homebrew-tap
-ARCHES="arm64 x86_64"
+ARCHES="x86_64 arm64"
 TARGET_DIR=${CARGO_TARGET_DIR:-target}
 # The desc brew shows beside the name: the binary crate's description, its one
 # home. A tool made for agents holds its skill, and the formula says so.
@@ -16,7 +15,7 @@ DESC=$(sed -n 's/^description = "\(.*\)"$/\1/p' crates/cli/Cargo.toml)
 SKILL=skills/$NAME/SKILL.md
 
 usage() {
-    echo "usage: release.sh build vX.Y.Z OUT | publish vX.Y.Z OUT NOTES | vet | dry-run" >&2
+    echo "usage: release.sh build vX.Y.Z OUT | vet | dry-run" >&2
     exit 2
 }
 
@@ -105,6 +104,11 @@ build() {
     installed=$([ -n "$stable" ] && "$rustup" target list --installed --toolchain stable) || installed=
     for target in $targets; do
         echo "$installed" | grep -qx "$target" && continue
+        # A fresh tap runner may lack the other target. sendoff checks offline.
+        if [ -n "$stable" ] && [ "${CARGO_NET_OFFLINE:-}" != true ]; then
+            "$rustup" target add --toolchain stable "$target"
+            continue
+        fi
         # shellcheck disable=SC2086
         cat >&2 <<EOF
 release: build needs rustup's stable toolchain with the target $target, and ${rustup:+that is not installed}${rustup:-no rustup is installed (https://rustup.rs)}. With rustup, get it with:
@@ -116,7 +120,7 @@ EOF
     export PATH
     for arch in $ARCHES; do
         target=$(target "$arch")
-        cargo build --release --locked --offline -p "$NAME" --target "$target"
+        cargo build --release --locked -p "$NAME" --target "$target"
         built=$TARGET_DIR/$target/release/$NAME
         # Each is the arch it is packaged as, and `diskreap --version` says the
         # release. A binary this machine cannot run (Intel, with no Rosetta)
@@ -134,7 +138,7 @@ EOF
         else
             echo "release: this machine cannot run $arch: its --version was not checked" >&2
         fi
-        set -- "$built" "$@"
+        set -- "$@" "$built"
     done
     mkdir -p "$out"
     lipo -create -output "$out/$NAME" "$@"
@@ -142,26 +146,18 @@ EOF
     ruby -c "$out/$NAME.rb" >/dev/null
 }
 
-# Without archive URLs and digests, write the template sendoff checks.
 formula() {
     cat <<FORMULA
 $(opening)
   desc "$DESC"
   homepage "https://github.com/$REPO"
+  url "@URL@"
+  sha256 "@SHA256@"
   version "$version"
   license "Apache-2.0"
 
   depends_on :macos
   depends_on "gh"
-
-  on_arm do
-    url "${1:-@URL@}"
-    sha256 "${2:-@SHA256@}"
-  end
-  on_intel do
-    url "${3:-@URL@}"
-    sha256 "${4:-@SHA256@}"
-  end
 
   def install
     bin.install "diskreap"
@@ -184,49 +180,11 @@ end
 FORMULA
 }
 
-# Serve the two native archives from the source release, as before.
-publish() {
-    notes=$1
-    base=https://github.com/$REPO/releases/download/v$version
-    (
-        cd "$out"
-        for arch in $ARCHES; do
-            mkdir -p "$arch"
-            lipo -thin "$arch" "$NAME" -output "$arch/$NAME"
-            # sendoff requires Developer ID even for a self-publisher. Catch
-            # an ad hoc build before an immutable archive becomes public.
-            if ! codesign -dv --verbose=4 "$arch/$NAME" 2>&1 | grep -q '^Authority=Developer ID Application: '; then
-                echo "release: sendoff requires a Developer ID signature on $arch/$NAME" >&2
-                exit 1
-            fi
-            archive=$NAME-$version-macos-$arch.tar.gz
-            tar -czf "$archive" -C "$arch" "$NAME"
-            shasum -a 256 "$archive"
-        done
-    ) > "$out/SHA256SUMS"
-    {
-        read -r arm_sha arm
-        read -r intel_sha intel
-    } < "$out/SHA256SUMS"
-    formula "$base/$arm" "$arm_sha" "$base/$intel" "$intel_sha" > "$out/$NAME.rb"
-    ruby -c "$out/$NAME.rb" >/dev/null
-
-    # gh authenticates both writes. Create once and update the formula only
-    # if its previous revision still matches.
-    path=repos/$TAP/contents/Formula/$NAME.rb
-    previous=$(gh api "$path" --jq .sha)
-    gh release create "v$version" -R "$REPO" --verify-tag --title "$NAME $version" \
-        --notes-file "$notes" "$out/SHA256SUMS" "$out/$NAME.rb" "$out/$arm" "$out/$intel"
-    gh api --method PUT "$path" -f sha="$previous" -f message="$NAME $version" \
-        -f content="$(base64 < "$out/$NAME.rb" | tr -d '\n')" --silent
-}
-
 version=$(sed -nE 's/^version = "([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' Cargo.toml)
 case "${1:-}" in
 vet) vet; exit ;;
 dry-run) vet; formula; exit ;;
 build) [ "$#" -eq 3 ] || usage ;;
-publish) [ "$#" -eq 4 ] || usage ;;
 *) usage ;;
 esac
 [ -n "$version" ] && [ "$2" = "v$version" ] || {
@@ -234,7 +192,5 @@ esac
     exit 1
 }
 out=${3:?missing output directory}
-case "$1" in
-build) vet; build ;;
-publish) publish "$4" ;;
-esac
+vet
+build

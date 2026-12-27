@@ -3,7 +3,7 @@
 # says nothing of what diskreap does, naming the rule each breaks, and marks
 # the formula a tool for agents exactly when skills/diskreap/SKILL.md is there,
 # with its `Use when` description of at most 150 characters as agent-when.
-# Exercise the build and publisher with stand-ins for the toolchain and gh.
+# Exercise the universal build with stand-ins for the toolchain.
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d)
@@ -92,16 +92,21 @@ grep -qF "does not begin with 'Use when'" "$tmp/out" || fail "the dry run refuse
 skill "description: Use when the disk is full"
 cat >"$repo/bin/rustup" <<'EOF'
 #!/bin/sh
-case "$1" in
-which) command -v cargo ;;
-target) printf '%s\n' aarch64-apple-darwin x86_64-apple-darwin ;;
+case "$1 $2" in
+"which --toolchain") command -v cargo ;;
+"target list")
+    echo aarch64-apple-darwin
+    [ -n "${MISSING_INTEL:-}" ] || echo x86_64-apple-darwin
+    ;;
+"target add") echo "$*" >>rustup.log ;;
+*) exit 1 ;;
 esac
 EOF
 cat >"$repo/bin/cargo" <<'EOF'
 #!/bin/sh
 set -eu
-[ "$*" = "build --release --locked --offline -p diskreap --target $8" ]
-dir=$CARGO_TARGET_DIR/$8/release
+[ "$*" = "build --release --locked -p diskreap --target $7" ]
+dir=$CARGO_TARGET_DIR/$7/release
 mkdir -p "$dir"
 printf '#!/bin/sh\necho diskreap 1.2.3\n' >"$dir/diskreap"
 chmod +x "$dir/diskreap"
@@ -114,22 +119,6 @@ case "$1 $2" in
 "-archs "*/x86_64-*) echo x86_64 ;;
 "-archs "*) echo "x86_64 arm64" ;;
 "-create -output") test -x "$5" && cp "$4" "$3" ;;
-"-thin "*) cp "$3" "$5" && echo "# $2" >> "$5" ;;
-*) exit 1 ;;
-esac
-EOF
-cat >"$repo/bin/codesign" <<'EOF'
-#!/bin/sh
-[ "$1" = -dv ] || exit 1
-if [ "$3" = "x86_64/diskreap" ] && [ -n "${ADHOC:-}" ]; then echo Signature=adhoc; else echo "Authority=Developer ID Application: Test"; fi
-EOF
-cat >"$repo/bin/gh" <<'EOF'
-#!/bin/sh
-echo "$*" >>gh.log
-case "$1 $2" in
-"api repos/sunfmin/homebrew-tap/contents/Formula/diskreap.rb") echo previous ;;
-"release create") [ -z "${TAKEN:-}" ] ;;
-"api --method") printf '%s' "${10#content=}" | base64 -d >tapped.rb ;;
 *) exit 1 ;;
 esac
 EOF
@@ -138,31 +127,19 @@ cd "$repo"
 export CARGO_TARGET_DIR="$repo/cargo target"
 out="$repo/build output"
 packaging/release.sh build v1.2.4 "$out" 2>/dev/null && fail "built a tag different from Cargo.toml"
-packaging/release.sh build v1.2.3 "$out"
+# A fresh tap runner can install a missing target. An offline check must
+# report it without attempting a download.
+MISSING_INTEL=yes CARGO_NET_OFFLINE=true packaging/release.sh build v1.2.3 "$out" 2>"$tmp/error" &&
+    fail "offline build passed without the Intel target"
+grep -q x86_64-apple-darwin "$tmp/error" || fail "missing target not named"
+[ ! -e rustup.log ] || fail "offline build tried to install a target"
+MISSING_INTEL=yes CARGO_NET_OFFLINE=false packaging/release.sh build v1.2.3 "$out"
+grep -qx 'target add --toolchain stable x86_64-apple-darwin' rustup.log || fail "did not install the Intel target"
 [ "$("$out/diskreap" --version)" = "diskreap 1.2.3" ] || fail "wrong version"
 dry
 cmp "$tmp/out" "$out/diskreap.rb" || fail "build and dry-run gave different formulas"
-grep -q 'url "@URL@"' "$out/diskreap.rb" || fail "missing URL placeholder"
-grep -q 'sha256 "@SHA256@"' "$out/diskreap.rb" || fail "missing checksum placeholder"
-[ ! -e gh.log ] || fail "build called gh"
-
-echo "Changes" >notes
-ADHOC=yes packaging/release.sh publish v1.2.3 "$out" notes 2>"$tmp/error" && fail "accepted an ad hoc archive"
-grep -q 'Developer ID' "$tmp/error" || fail "missing signature diagnostic"
-[ ! -e gh.log ] || fail "called gh before checking both slices"
-
-# A failed creation must leave both the existing release and the tap alone.
-TAKEN=yes packaging/release.sh publish v1.2.3 "$out" notes && fail "ignored failed release creation"
-[ ! -e tapped.rb ] || fail "updated the tap after release creation failed"
-packaging/release.sh publish v1.2.3 "$out" notes
-grep -qF 'release create v1.2.3 -R sunfmin/diskreap --verify-tag --title diskreap 1.2.3 --notes-file notes' gh.log || fail "wrong release or notes"
-grep -qF 'api --method PUT repos/sunfmin/homebrew-tap/contents/Formula/diskreap.rb -f sha=previous' gh.log || fail "wrong tap update"
-cmp tapped.rb "$out/diskreap.rb" || fail "wrong formula in the tap"
-(cd "$out" && shasum -a 256 -c SHA256SUMS >/dev/null)
-for arch in arm64 x86_64; do
-    archive=diskreap-1.2.3-macos-$arch.tar.gz
-    tar -xOzf "$out/$archive" diskreap | grep -qx "# $arch" || fail "wrong slice in $archive"
-    sum=$(shasum -a 256 "$out/$archive")
-    grep -qF "url \"https://github.com/sunfmin/diskreap/releases/download/v1.2.3/$archive\"" tapped.rb || fail "wrong URL"
-    grep -qF "sha256 \"${sum%% *}\"" tapped.rb || fail "wrong checksum"
-done
+[ "$(grep -E '^ *url ' "$out/diskreap.rb")" = '  url "@URL@"' ] || fail "expected one URL placeholder"
+[ "$(grep -E '^ *sha256 ' "$out/diskreap.rb")" = '  sha256 "@SHA256@"' ] || fail "expected one checksum placeholder"
+if grep -Eq 'on_arm|on_intel|depends_on arch' "$out/diskreap.rb"; then
+    fail "universal formula selects an architecture"
+fi
