@@ -9,9 +9,9 @@
 #   release.sh package          what was built, checked, to
 #                               dist/diskreap-<version>-macos-<arch>.tar.gz, with
 #                               dist/SHA256SUMS and the formula dist/diskreap.rb
-#   release.sh vet              fail, naming each rule broken, unless the desc
-#                               says what diskreap does as Homebrew shows it
-#                               and the skill's description begins `Use when`
+#   release.sh vet              check Homebrew's desc and the skill description
+#                               (starts with `Use when`, at most 150 characters)
+#                               and name each rule broken
 #   release.sh dry-run          vet, then the formula on stdout, its sha256s
 #                               left as @SHA256@: builds and publishes nothing
 #   release.sh formula          the Homebrew formula for the archives in dist/
@@ -104,14 +104,20 @@ vet() {
         case "$DESC" in *.) rule "ends with a period" ;; esac
     fi
     if [ -f "$SKILL" ]; then
-        case $(when) in
+        skill_desc=$(when)
+        case "$skill_desc" in
         "Use when"*) ;;
         *)
-            echo "release: $SKILL's description does not begin with 'Use when': $(when)" >&2
+            echo "release: $SKILL's description does not begin with 'Use when': $skill_desc" >&2
             echo "release: begin it with when an agent should reach for $NAME, which the formula carries as its agent-when" >&2
             exit 1
             ;;
         esac
+        skill_chars=$(printf '%s' "$skill_desc" | LC_ALL=C.UTF-8 wc -m)
+        if [ "$skill_chars" -gt 150 ]; then
+            printf "release: %s's description is %d characters, more than the limit of 150\n" "$SKILL" "$skill_chars" >&2
+            exit 1
+        fi
     fi
     [ -z "$broken" ] || {
         echo "release: say in crates/cli/Cargo.toml's description what $NAME does, in English, at most 80 characters, not starting with its name, no period at its end" >&2

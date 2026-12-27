@@ -2,8 +2,8 @@
 # The release's own checks, run by ./gate.sh: the dry run refuses a desc that
 # says nothing of what diskreap does, naming the rule each breaks, and marks
 # the formula a tool for agents exactly when skills/diskreap/SKILL.md is there,
-# with the skill's description, which must begin `Use when`, as its agent-when;
-# the cut commits the version, pushes its tag and waits for the release, and
+# with its `Use when` description of at most 150 characters as agent-when.
+# The cut commits the version, pushes its tag and waits for the release, and
 # exits 75 with its tag taken back only when GitHub gave its run no runner.
 # It runs packaging/release.sh in a tree of its own, with a stand-in cargo.
 set -eu
@@ -69,6 +69,20 @@ for form in "description: \"Use when it's full\"" "description: 'Use when it''s 
     [ "$(sed -n 3p "$tmp/out")" = "  # agent-when: Use when it's full" ] ||
         fail "the description '$form' was read as: $(sed -n 3p "$tmp/out")"
 done
+
+# Count the text the formula carries, after removing quotes and folding lines.
+tail_text=$(printf '%0140dé' 0)
+skill "description: \"Use when $tail_text\""
+dry || fail "the dry run refused a 150-character skill description: $(cat "$tmp/out")"
+[ "$(sed -n 3p "$tmp/out")" = "  # agent-when: Use when $tail_text" ] ||
+    fail "the formula lost part of the 150-character skill description"
+skill "description: >-
+  Use when
+  $tail_text."
+dry && fail "the dry run took a 151-character skill description"
+grep -qF "151 characters" "$tmp/out" && grep -qF "150" "$tmp/out" ||
+    fail "the refusal did not name the skill description's length and limit"
+PATH="$repo/bin:$PATH" "$repo/packaging/release.sh" vet >/dev/null 2>&1 && fail "vet took a 151-character skill description"
 
 # A skill whose description does not begin `Use when` is refused, by vet too.
 skill "description: Frees disk space. Use when the disk is full"
