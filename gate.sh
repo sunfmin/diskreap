@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The definition of "may land": the same for a person and for afkconvoy.
+# The director runs this once before pushing the default branch.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -29,9 +29,8 @@ packaging/release-test.sh
 
 cargo clippy --workspace --all-targets --quiet -- -D warnings
 
-# The tests, run by slimfit in place of nextest: it holds the change to its
-# baseline (`slimfit help factorium`). nextest holds each test to the limit
-# .config/nextest.toml gives.
+# Slimfit runs nextest and compares the results with its baseline.
+# .config/nextest.toml sets the time limit for each test.
 slimfit check
 
 # The documents, each under its kind and within its budget.

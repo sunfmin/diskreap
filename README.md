@@ -46,9 +46,13 @@ macOS only, Apache-2.0 ([ADR 0002](docs/adr/0002-macos-only-and-pure-crates-chec
 
 ## Developing
 
-`./gate.sh` decides whether a change may land, run where the change is made;
-it names each of its steps. It runs on the rustup nightly `./verify.sh
---toolchain` prints and needs:
+One director coordinates the work with `ringmaster` in one directory on one
+branch. To bring in a second agent, the director runs `ringmaster start`
+from their Rex pane. Keep work for later in a GitHub issue.
+
+The director runs `./gate.sh` once on the combined changes and pushes the
+default branch (`main`) directly when it passes. The gate uses the rustup
+nightly that `./verify.sh --toolchain` prints. It also needs these tools.
 
 - Flux, from Homebrew: `brew install sunfmin/tap/flux-toolchain`, which brings
   its own fixpoint and z3; Cargo.toml pins the Flux crates at the revision it
@@ -65,8 +69,8 @@ build reads none of them.
 
 ## Cutting a release
 
-factorium cuts each version: its `[cut]` (`factorium.toml`) runs
-`packaging/release.sh cut v<version>`. `packaging/release.sh` names every step
-of a release and how to cut one by hand; the
-[release workflow](.github/workflows/release.yml) says what the pushed tag
-builds and publishes, and the secret the tap needs.
+Wait for the owner to request a release. Run `packaging/release.sh cut v<version>`
+from a green `main`. It commits the version, pushes the tag and waits for the
+[release workflow](.github/workflows/release.yml) to publish the binaries and
+update the formula. Follow the tap's workflow in
+[sunfmin/homebrew-tap](https://github.com/sunfmin/homebrew-tap/actions).

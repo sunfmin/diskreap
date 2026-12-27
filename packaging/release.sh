@@ -19,13 +19,13 @@
 #                               v<version>, which the formula downloads from
 #   release.sh tap              dist/diskreap.rb to the tap, as Formula/diskreap.rb
 #   release.sh publish          release, then tap
-#   release.sh cut <vX.Y.Z>     what factorium's [cut] runs: Cargo.toml set to the
-#                               version and committed, its tag pushed, the
-#                               release workflow's run of it waited for (run
-#                               once more if it fails, and again until the limit
-#                               while GitHub gives it no runner), the tap's
-#                               formula checked. Exits 75, its tag taken back,
-#                               if it gave up only for want of a runner
+#   release.sh cut <vX.Y.Z>     on the owner's request, set the version in
+#                               Cargo.toml, commit it, push the tag and wait
+#                               for the release workflow. Retry a failed run
+#                               once, or until the time limit if GitHub gives
+#                               it no runner. Check the version in the tap.
+#                               If no runner became available, take back the
+#                               new tag and exit 75 so the cut can be retried.
 #
 # A release by hand is `check`, `build`, `package`, `publish`, at the tag's
 # commit, from a shell where `gh` and `git` may write this repository and the
@@ -171,9 +171,8 @@ in_time() {
     [ $(($(date +%s) - start)) -lt "$limit" ]
 }
 
-# Ends a cut that only lacked a runner with 75 (EX_TEMPFAIL), on which factorium
-# cuts the version again later. It does not while the tag is on origin, so a
-# tag that stays there is a failure.
+# Exit 75 (EX_TEMPFAIL) when the sole problem was a missing runner and we
+# took our tag back. The same release can then be retried by hand.
 no_room() {
     case "$state" in
     *" completed "*) ;;
@@ -366,10 +365,6 @@ tap)
     fi
     ;;
 cut)
-    # The version, as factorium's [cut] names it: Cargo.toml set to it and
-    # committed, its tag pushed, which the release workflow builds, releases
-    # and taps; then the tap's formula is checked to be that version.
-    # factorium tags the commit left checked out, the one tagged here.
     tag=${2:?usage: release.sh cut <vX.Y.Z>}
     version=${tag#v}
     vet
