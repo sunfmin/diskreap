@@ -1,0 +1,3 @@
+needs = ["slimfit", "docfit", "truefit"]
+version_file = "Cargo.toml"
+publish = "self"

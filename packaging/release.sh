@@ -1,38 +1,7 @@
 #!/bin/sh
-# What a release is made of, one step per subcommand, so the workflow
-# (.github/workflows/release.yml) and a human at a terminal run the same thing.
-#
-#   release.sh version          the version Cargo builds
-#   release.sh check <tag>      fail unless <tag> is v<version> and vet passes
-#   release.sh build            both macOS binaries, Apple Silicon and Intel,
-#                               on rustup's stable toolchain
-#   release.sh package          what was built, checked, to
-#                               dist/diskreap-<version>-macos-<arch>.tar.gz, with
-#                               dist/SHA256SUMS and the formula dist/diskreap.rb
-#   release.sh vet              check Homebrew's desc and the skill description
-#                               (starts with `Use when`, at most 150 characters)
-#                               and name each rule broken
-#   release.sh dry-run          vet, then the formula on stdout, its sha256s
-#                               left as @SHA256@: builds and publishes nothing
-#   release.sh formula          the Homebrew formula for the archives in dist/
-#   release.sh release          what is in dist/ to this repository's release
-#                               v<version>, which the formula downloads from
-#   release.sh tap              dist/diskreap.rb to the tap, as Formula/diskreap.rb
-#   release.sh publish          release, then tap
-#   release.sh cut <vX.Y.Z>     on the owner's request, set the version in
-#                               Cargo.toml, commit it, push the tag and wait
-#                               for the release workflow. Retry a failed run
-#                               once, or until the time limit if GitHub gives
-#                               it no runner. Check the version in the tap.
-#                               If no runner became available, take back the
-#                               new tag and exit 75 so the cut can be retried.
-#
-# A release by hand is `check`, `build`, `package`, `publish`, at the tag's
-# commit, from a shell where `gh` and `git` may write this repository and the
-# tap. Each step can run again: a publish that failed half way is run again.
-#
-# DIST names another directory than dist/; CARGO_TARGET_DIR is where `build`
-# put the binaries, as for cargo.
+# sendoff calls build vX.Y.Z OUT offline and publish vX.Y.Z OUT NOTES
+# for the two macOS archives on diskreap's release and the formula in the tap.
+# The gate also checks the descriptions and formula with vet and dry-run.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -40,15 +9,15 @@ NAME=diskreap
 REPO=sunfmin/diskreap
 TAP=sunfmin/homebrew-tap
 ARCHES="arm64 x86_64"
-DIST=${DIST:-dist}
 TARGET_DIR=${CARGO_TARGET_DIR:-target}
 # The desc brew shows beside the name: the binary crate's description, its one
 # home. A tool made for agents holds its skill, and the formula says so.
 DESC=$(sed -n 's/^description = "\(.*\)"$/\1/p' crates/cli/Cargo.toml)
 SKILL=skills/$NAME/SKILL.md
 
-version() {
-    cargo pkgid -p "$NAME" | sed 's/.*[#@]//'
+usage() {
+    echo "usage: release.sh build vX.Y.Z OUT | publish vX.Y.Z OUT NOTES | vet | dry-run" >&2
+    exit 2
 }
 
 # The Rust target that builds for an arch.
@@ -57,18 +26,6 @@ target() {
     arm64) echo aarch64-apple-darwin ;;
     *) echo "$1-apple-darwin" ;;
     esac
-}
-
-archive() {
-    echo "$NAME-$(version)-macos-$1.tar.gz"
-}
-
-sha() {
-    if [ -n "${DRY:-}" ]; then
-        echo @SHA256@
-    else
-        shasum -a 256 "$1" | cut -d' ' -f1
-    fi
 }
 
 # The skill's description on one line, its one home being $SKILL's front
@@ -135,71 +92,7 @@ opening() {
     echo "  # agent-when: $(when)"
 }
 
-# Fails, naming the step to run first, unless every archive is in dist/.
-packaged() {
-    for arch in $ARCHES; do
-        [ -f "$DIST/$(archive "$arch")" ] || {
-            echo "release: $DIST/$(archive "$arch") is missing: package it first (packaging/release.sh build, then package)" >&2
-            exit 1
-        }
-    done
-}
-
-# The newest run of the release workflow on $tag: its id, status and conclusion.
-latest_run() {
-    gh run list -R "$REPO" --workflow release.yml --branch "$tag" --event push --limit 1 \
-        --json databaseId,status,conclusion --jq '.[0] | "\(.databaseId) \(.status) \(.conclusion)"'
-}
-
-# Whether GitHub gave $run's latest attempt no runner: it has jobs, and none of
-# them had a runner or ran a step. Jobs that cannot be read in 5 tries say no.
-never_started() {
-    for _ in 1 2 3 4 5; do
-        # A read that fails prints the error's body on stdout: it is not jobs.
-        if jobs=$(gh api "repos/$REPO/actions/runs/$run/jobs" \
-            --jq '.jobs[] | "\(.runner_id // 0) \(.steps | length)"'); then
-            [ -n "$jobs" ] && ! echo "$jobs" | grep -qvx '0 0'
-            return
-        fi
-        sleep "${RELEASE_POLL:-5}"
-    done
-    return 1
-}
-
-# Whether the cut may wait on.
-in_time() {
-    [ $(($(date +%s) - start)) -lt "$limit" ]
-}
-
-# Exit 75 (EX_TEMPFAIL) when the sole problem was a missing runner and we
-# took our tag back. The same release can then be retried by hand.
-no_room() {
-    case "$state" in
-    *" completed "*) ;;
-    *) gh run cancel "$run" -R "$REPO" >&2 ||
-        echo "release: could not cancel run $run: gh run cancel $run -R $REPO" >&2 ;;
-    esac
-    git push --quiet origin ":refs/tags/$tag" || {
-        echo "release: GitHub gave run $run of $tag no runner, and origin's $tag could not be taken back: git push origin :refs/tags/$tag" >&2
-        exit 1
-    }
-    echo "release: GitHub gave run $run of $tag no runner in ${limit}s; took back the tag, so $tag can be cut again" >&2
-    exit 75
-}
-
-case "${1:-}" in
-version)
-    version
-    ;;
-check)
-    tag=${2:?usage: release.sh check <tag>}
-    if [ "$tag" != "v$(version)" ]; then
-        echo "release: the tag $tag is not v$(version), the version in Cargo.toml: set the version there, or tag v$(version)" >&2
-        exit 1
-    fi
-    vet
-    ;;
-build)
+build() {
     # The toolchain's own bin goes first on PATH. A `cargo` that is ahead of
     # rustup's there (Homebrew's) has no Intel target, and `rustup run stable
     # cargo` is not enough: the cargo it starts still finds the `rustc` that
@@ -221,77 +114,53 @@ EOF
     done
     PATH="$(dirname "$stable"):$PATH"
     export PATH
-    for target in $targets; do
-        cargo build --release --locked -p "$NAME" --target "$target"
-    done
-    ;;
-package)
     for arch in $ARCHES; do
-        built=$TARGET_DIR/$(target "$arch")/release/$NAME
-        [ -f "$built" ] || {
-            echo "release: $built is missing: build it first (packaging/release.sh build)" >&2
-            exit 1
-        }
-    done
-    for arch in $ARCHES; do
-        built=$TARGET_DIR/$(target "$arch")/release/$NAME
+        target=$(target "$arch")
+        cargo build --release --locked --offline -p "$NAME" --target "$target"
+        built=$TARGET_DIR/$target/release/$NAME
         # Each is the arch it is packaged as, and `diskreap --version` says the
         # release. A binary this machine cannot run (Intel, with no Rosetta)
         # is only checked for its arch.
         lipo -archs "$built" | grep -qx "$arch" || {
-            echo "release: $built is not an $arch binary: build it again (packaging/release.sh build)" >&2
+            echo "release: $built is not an $arch binary" >&2
             exit 1
         }
         if arch "-$arch" /usr/bin/true 2>/dev/null; then
             said=$(arch "-$arch" "$built" --version)
-            if [ "$said" != "$NAME $(version)" ]; then
-                echo "release: $built --version says '$said', not '$NAME $(version)': build it at the commit tagged v$(version), with no changes" >&2
+            if [ "$said" != "$NAME $version" ]; then
+                echo "release: $built --version says '$said', expected '$NAME $version'" >&2
                 exit 1
             fi
         else
             echo "release: this machine cannot run $arch: its --version was not checked" >&2
         fi
+        set -- "$built" "$@"
     done
-    mkdir -p "$DIST"
-    for arch in $ARCHES; do
-        built=$TARGET_DIR/$(target "$arch")/release/$NAME
-        tar -czf "$DIST/$(archive "$arch")" -C "$(dirname "$built")" "$NAME"
-        echo "$DIST/$(archive "$arch")"
-    done
-    (cd "$DIST" && for arch in $ARCHES; do shasum -a 256 "$(archive "$arch")"; done) > "$DIST/SHA256SUMS"
-    vet
-    "$0" formula > "$DIST/$NAME.rb"
-    ruby -c "$DIST/$NAME.rb" >/dev/null
-    echo "$DIST/SHA256SUMS"
-    echo "$DIST/$NAME.rb"
-    ;;
-vet)
-    vet
-    ;;
-dry-run)
-    vet
-    DRY=yes "$0" formula
-    ;;
-formula)
-    [ -n "${DRY:-}" ] || packaged
-    base=https://github.com/$REPO/releases/download/v$(version)
+    mkdir -p "$out"
+    lipo -create -output "$out/$NAME" "$@"
+    formula > "$out/$NAME.rb"
+    ruby -c "$out/$NAME.rb" >/dev/null
+}
+
+# Without archive URLs and digests, write the template sendoff checks.
+formula() {
     cat <<FORMULA
 $(opening)
   desc "$DESC"
   homepage "https://github.com/$REPO"
-  version "$(version)"
+  version "$version"
   license "Apache-2.0"
 
   depends_on :macos
   depends_on "gh"
 
   on_arm do
-    url "$base/$(archive arm64)"
-    sha256 "$(sha "$DIST/$(archive arm64)")"
+    url "${1:-@URL@}"
+    sha256 "${2:-@SHA256@}"
   end
   on_intel do
-    url "$base/$(archive x86_64)"
-    sha256 "$(sha "$DIST/$(archive x86_64)")"
+    url "${3:-@URL@}"
+    sha256 "${4:-@SHA256@}"
   end
 
   def install
@@ -313,145 +182,59 @@ $(opening)
   end
 end
 FORMULA
-    ;;
-release)
-    packaged
-    for file in SHA256SUMS "$NAME.rb"; do
-        [ -f "$DIST/$file" ] || {
-            echo "release: $DIST/$file is missing: package it first (packaging/release.sh package)" >&2
-            exit 1
-        }
-    done
-    files="$DIST/SHA256SUMS $DIST/$NAME.rb"
-    for arch in $ARCHES; do
-        files="$files $DIST/$(archive "$arch")"
-    done
-    # A release that is there already takes the files again.
-    if gh release view "v$(version)" -R "$REPO" >/dev/null 2>&1; then
-        # shellcheck disable=SC2086
-        gh release upload "v$(version)" -R "$REPO" --clobber $files
-    else
-        # shellcheck disable=SC2086
-        gh release create "v$(version)" -R "$REPO" --verify-tag --title "$NAME $(version)" \
-            --generate-notes $files
-    fi
-    ;;
-tap)
-    formula=$DIST/$NAME.rb
-    [ -f "$formula" ] || {
-        echo "release: $formula is missing: package it first (packaging/release.sh build, then package)" >&2
-        exit 1
-    }
-    tap=$(mktemp -d)
-    trap 'rm -rf "$tap"' EXIT
-    # CI pushes with an SSH deploy key (HOMEBREW_TAP_SSH_KEY, a key file),
-    # because its own repository token cannot write another repository; a
-    # person at a terminal sets none and pushes over HTTPS with gh's auth.
-    if [ -n "${HOMEBREW_TAP_SSH_KEY:-}" ]; then
-        GIT_SSH_COMMAND="ssh -i $HOMEBREW_TAP_SSH_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
-        export GIT_SSH_COMMAND
-        git clone --quiet --depth 1 "git@github.com:$TAP.git" "$tap"
-    else
-        gh repo clone "$TAP" "$tap" -- --quiet --depth 1
-    fi
-    mkdir -p "$tap/Formula"
-    cp "$formula" "$tap/Formula/$NAME.rb"
-    git -C "$tap" add "Formula/$NAME.rb"
-    if git -C "$tap" diff --cached --quiet; then
-        echo "release: the tap's formula is $NAME $(version) already"
-    else
-        git -C "$tap" commit --quiet -m "$NAME $(version)"
-        git -C "$tap" push --quiet origin HEAD
-    fi
-    ;;
-cut)
-    tag=${2:?usage: release.sh cut <vX.Y.Z>}
-    version=${tag#v}
-    vet
-    if [ "$(version)" != "$version" ]; then
-        sed -i '' "s/^version = \".*\"$/version = \"$version\"/" Cargo.toml
-        cargo update --workspace --offline --quiet
-        # Dated as its parent, so a cut run again from the same base makes
-        # the same commit, and finds its tag on it.
-        date=$(git log -1 --format=%cI)
-        GIT_AUTHOR_DATE=$date GIT_COMMITTER_DATE=$date git commit --quiet -m "$NAME $version" Cargo.toml Cargo.lock
-    fi
-    "$0" check "$tag"
-    head=$(git rev-parse HEAD)
-    # An annotated tag's peeled line (^{}) comes after it: the last line is the commit.
-    there=$(git ls-remote origin "refs/tags/$tag" "refs/tags/$tag^{}" | tail -n1 | cut -f1)
-    pushed='' before=''
-    if [ -z "$there" ]; then
-        # An earlier cut that took its tag back left its run, which is not this
-        # cut's.
-        before=$(latest_run)
-        before=${before%% *}
-        git push --quiet origin "$head:refs/tags/$tag"
-        pushed=yes
-    elif [ "$there" != "$head" ]; then
-        echo "release: origin's $tag is on $there, not HEAD ($head): take it away (git push origin :refs/tags/$tag) and cut again" >&2
-        exit 1
-    fi
-    # The workflow's run for the tag, run once more if it failed, and as often
-    # as the limit allows if it never had a runner. One cancelled was stopped
-    # by someone, whether or not it had one.
-    limit=${RELEASE_WAIT_LIMIT:-1200} start=$(date +%s) failed='' run=''
-    while :; do
-        state=$(latest_run) || state=
-        run=${state%% *}
-        [ "$run" != "$before" ] || state='' run=''
-        unstarted=''
-        case "$state" in
-        *" completed success") break ;;
-        *" completed failure") ! never_started || unstarted=yes ;;
-        *" queued "*) in_time || ! never_started || unstarted=yes ;;
-        esac
-        if [ -n "$unstarted" ]; then
-            if in_time; then
-                echo "release: GitHub gave run $run of $tag no runner; running it again" >&2
-                gh run rerun "$run" -R "$REPO" >&2 ||
-                    echo "release: could not run $run again; trying again" >&2
-                sleep "${RELEASE_POLL:-15}"
-                continue
+}
+
+# Serve the two native archives from the source release, as before.
+publish() {
+    notes=$1
+    base=https://github.com/$REPO/releases/download/v$version
+    (
+        cd "$out"
+        for arch in $ARCHES; do
+            mkdir -p "$arch"
+            lipo -thin "$arch" "$NAME" -output "$arch/$NAME"
+            # sendoff requires Developer ID even for a self-publisher. Catch
+            # an ad hoc build before an immutable archive becomes public.
+            if ! codesign -dv --verbose=4 "$arch/$NAME" 2>&1 | grep -q '^Authority=Developer ID Application: '; then
+                echo "release: sendoff requires a Developer ID signature on $arch/$NAME" >&2
+                exit 1
             fi
-            # A run that failed, or a tag this cut did not push, is not for 75.
-            if [ -z "$failed" ] && [ -n "$pushed" ]; then
-                no_room
-            fi
-        else
-            case "$state" in
-            *" completed "*)
-                if [ -z "$failed" ]; then
-                    echo "release: run $run of $tag ended ${state##* }; running it again" >&2
-                    gh run rerun "$run" -R "$REPO" --failed
-                    failed=yes
-                else
-                    gh run view "$run" -R "$REPO" --log-failed >&2 || true
-                    echo "release: run $run of $tag ended ${state##* } twice: gh run view $run -R $REPO" >&2
-                    exit 1
-                fi
-                ;;
-            esac
-        fi
-        in_time || {
-            echo "release: the release workflow's run of $tag${run:+ ($run)} is not done after ${limit}s: gh run list -R $REPO --workflow release.yml" >&2
-            exit 1
-        }
-        sleep "${RELEASE_POLL:-15}"
-    done
-    tapped=$(gh api "repos/$TAP/contents/Formula/$NAME.rb" --jq .content | base64 -d | sed -n 's/^  version "\(.*\)"$/\1/p')
-    if [ "$tapped" != "$version" ]; then
-        echo "release: the tap's Formula/$NAME.rb is version '$tapped', not $version, after run $run: packaging/release.sh build, package, then tap" >&2
-        exit 1
-    fi
-    echo "release: $NAME $version is released and in the tap"
-    ;;
-publish)
-    "$0" release
-    "$0" tap
-    ;;
-*)
-    sed -n '2,35p' "$0" >&2
-    exit 2
-    ;;
+            archive=$NAME-$version-macos-$arch.tar.gz
+            tar -czf "$archive" -C "$arch" "$NAME"
+            shasum -a 256 "$archive"
+        done
+    ) > "$out/SHA256SUMS"
+    {
+        read -r arm_sha arm
+        read -r intel_sha intel
+    } < "$out/SHA256SUMS"
+    formula "$base/$arm" "$arm_sha" "$base/$intel" "$intel_sha" > "$out/$NAME.rb"
+    ruby -c "$out/$NAME.rb" >/dev/null
+
+    # gh authenticates both writes. Create once and update the formula only
+    # if its previous revision still matches.
+    path=repos/$TAP/contents/Formula/$NAME.rb
+    previous=$(gh api "$path" --jq .sha)
+    gh release create "v$version" -R "$REPO" --verify-tag --title "$NAME $version" \
+        --notes-file "$notes" "$out/SHA256SUMS" "$out/$NAME.rb" "$out/$arm" "$out/$intel"
+    gh api --method PUT "$path" -f sha="$previous" -f message="$NAME $version" \
+        -f content="$(base64 < "$out/$NAME.rb" | tr -d '\n')" --silent
+}
+
+version=$(sed -nE 's/^version = "([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' Cargo.toml)
+case "${1:-}" in
+vet) vet; exit ;;
+dry-run) vet; formula; exit ;;
+build) [ "$#" -eq 3 ] || usage ;;
+publish) [ "$#" -eq 4 ] || usage ;;
+*) usage ;;
+esac
+[ -n "$version" ] && [ "$2" = "v$version" ] || {
+    echo "release: expected v$version from Cargo.toml, got $2" >&2
+    exit 1
+}
+out=${3:?missing output directory}
+case "$1" in
+build) vet; build ;;
+publish) publish "$4" ;;
 esac
